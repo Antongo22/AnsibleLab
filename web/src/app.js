@@ -1,4 +1,5 @@
 import './style.css'
+import {setupDocs} from './docs'
 import {course} from './course'
 import MarkdownIt from 'markdown-it'
 import {EditorState,RangeSetBuilder} from '@codemirror/state'
@@ -222,7 +223,10 @@ async function go(index,initial=false){
  }catch(err){report(err)}finally{loading=false;$('editor').inert=false}
 }
 function historyPush(index){window.history.pushState(null,'','#'+num(index))}
-window.onpopstate=()=>go(validIndex(location.hash.slice(1))||1,true)
+const docs=setupDocs({icon,esc,current:()=>n,openLesson:go})
+window.onpopstate=()=>{
+ if(!docs.fromURL())go(validIndex(location.hash.slice(1))||1,true)
+}
 function validIndex(v){return +v>=1&&+v<=15&&Number.isInteger(+v)?+v:null}
 
 
@@ -440,5 +444,6 @@ async function init(){
  const running=await sync()
  await go(validIndex(running?.lesson)||validIndex(location.hash.slice(1))||validIndex(localStorage.lastLesson)||1,true)
  if(running)start(running.action,running)
+ docs.fromURL()
 }
 init().catch(report)
