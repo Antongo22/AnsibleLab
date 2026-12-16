@@ -20,8 +20,8 @@ export PATH="$PWD/.venv/bin:$PATH"
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 export ANSIBLE_HOME="$PWD/.state/ansible"
 export PYTHONWARNINGS="ignore:DSA is deprecated"
-if [ "${1:-}" = web ]; then
-  shift
-  exec .venv/bin/python tools/webapp.py "$@"
-fi
+case "${1:-}" in
+  web)  shift; exec .venv/bin/python tools/webapp.py "$@" ;;
+  stop) shift; exec .venv/bin/python tools/webapp.py --stop "$@" ;;
+esac
 exec .venv/bin/python tools/lab.py "$@"

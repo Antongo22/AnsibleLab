@@ -1,5 +1,7 @@
 """Loopback-only UI for the local AnsibleLab CLI."""
 import argparse
+import errno
+import fcntl
 from progress import passed, stamp, IDS
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -249,15 +251,66 @@ class App(BaseHTTPRequestHandler):
         pass
 
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser()
-    parser.add_argument("--port",default=8765,type=int)
-    args=parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1",args.port),App) as server:
-        server.local_host=f"127.0.0.1:{server.server_port}"
-        print(f"AnsibleLab  http://{server.local_host}/   •   Ctrl+C для остановки",flush=True)
+def acquire(lock):
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", default=8765, type=int)
+    parser.add_argument("--stop", action="store_true")
+    args = parser.parse_args()
+    port = args.port
+    if not 1 <= port <= 65535:
+        parser.error("Нужен порт от 1 до 65535.")
+    state = Path(".state")
+    state.mkdir(mode=0o700, exist_ok=True)
+    stop = state / f"web-{port}.stop"
+    command = "./lab stop" + (f" --port {port}" if port != 8765 else "")
+    # A lock identifies a running server in this checkout, even after a crash.
+    # Never signal an unknown process just because it owns the requested port.
+    with (state / f"web-{port}.lock").open("a") as lock:
+        idle = acquire(lock)
+        if args.stop:
+            if idle:
+                print(f"В этой папке AnsibleLab на порту {port} не запущен.")
+                return
+            stop.touch()
+            for _ in range(120):
+                if acquire(lock):
+                    print(f"AnsibleLab остановлен. Порт {port} освобождён.")
+                    return
+                time.sleep(.05)
+            raise SystemExit("Запрос на остановку отправлен. Сервер ещё завершает работу.")
+        if not idle:
+            print(f"AnsibleLab уже запущен на http://127.0.0.1:{port}/\nДля остановки выполни {command}")
+            return
+        stop.unlink(missing_ok=True)
         try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            if JOB:
-                JOB.stop()
+            server = ThreadingHTTPServer(("127.0.0.1", port), App)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+            other = 8770 if port != 8770 else 8771
+            raise SystemExit(f"Порт {port} занят. Попробуй ./lab web --port {other}") from None
+        with server:
+            server.local_host = f"127.0.0.1:{port}"
+            server.timeout = .5
+            print(f"AnsibleLab  http://{server.local_host}/   •   Ctrl+C или {command} для остановки", flush=True)
+            try:
+                while not stop.exists():
+                    server.handle_request()
+            except KeyboardInterrupt:
+                pass
+            finally:
+                if JOB:
+                    JOB.stop()
+                stop.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()
