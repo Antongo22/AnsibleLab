@@ -172,11 +172,17 @@ function renderReading(){
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
+    <div class="lesson-links">
+     <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
+     <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
+    </div>
     <h2>Что нужно сделать</h2>
     <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
     <h2>Ожидаемый результат</h2>
     ${codebox(expected)}
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
+  click('docExample',()=>docs.example(n,4))
+  click('docMistake',()=>docs.example(n,5))
  }else if(tab===1)html('reading',md.render(theory))
  else {
   html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}
@@ -223,7 +229,7 @@ async function go(index,initial=false){
  }catch(err){report(err)}finally{loading=false;$('editor').inert=false}
 }
 function historyPush(index){window.history.pushState(null,'','#'+num(index))}
-const docs=setupDocs({icon,esc,current:()=>n,openLesson:go})
+const docs=setupDocs({icon,esc,current:()=>n,openLesson:go,progress:()=>progress,results:()=>showSubmission().catch(report)})
 window.onpopstate=()=>{
  if(!docs.fromURL())go(validIndex(location.hash.slice(1))||1,true)
 }

@@ -1,0 +1,9 @@
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/notice.txt"
+        content: |
+          Кабинет 204
+          Начало в 10
+        mode: "0644"

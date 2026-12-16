@@ -18,7 +18,7 @@ class TestIntro(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name) / "intro"
         shutil.copytree(INTRO, self.directory, ignore=shutil.ignore_patterns(
-            ".ansible", "collections", "out", "label.txt", "secrets.yml"))
+            ".ansible", "collections", "out", "label.txt", "notice.txt", "secrets.yml"))
         self.env = dict(os.environ, PATH=str(ROOT/".venv/bin")+os.pathsep+os.environ["PATH"],
                         ANSIBLE_HOME=str(self.directory/".ansible"),
                         ANSIBLE_CONFIG=str(self.directory/"ansible.cfg"),
@@ -32,6 +32,15 @@ class TestIntro(unittest.TestCase):
 
     def play(self, *args, **kwargs):
         return self.cmd("ansible-playbook", *args, **kwargs)
+
+    def test_announcement(self):
+        self.assertIn("Кабинет 204", self.play("screen.yml"))
+        self.assertIn("Кабинет 305", self.play("screen.yml", "-e", "room=305"))
+        self.assertIn("changed=1", self.play("notice.yml"))
+        self.assertIn("changed=0", self.play("notice.yml"))
+        notice = self.directory / "notice.txt"
+        self.assertEqual(notice.read_text(), "Кабинет 204\nНачало в 10\n")
+        self.assertEqual(notice.stat().st_mode & 0o777, 0o644)
 
     def test_inventory(self):
         green = json.loads(self.cmd("ansible-inventory", "--host", "green"))

@@ -12,6 +12,18 @@ ansible --version
 
 В строке `config file` ожидается путь к [ansible.cfg](ansible.cfg) из этой папки. Если выбран другой файл, посмотри `pwd` и `echo "$ANSIBLE_CONFIG"`. В новой оболочке без переопределений Ansible должен найти местный конфиг. В этом проекте blue и green выполняют задачи **на твоём компьютере**. Отдельные SSH-контейнеры относятся к урокам 10–15 основного тренажёра.
 
+## Первый опыт · объявление для класса
+
+```bash
+ansible-playbook screen.yml
+ansible-playbook screen.yml -e room=305
+ansible-playbook notice.yml
+ansible-playbook notice.yml
+cat notice.txt
+```
+
+[screen.yml](screen.yml) выведет сначала «Кабинет 204», затем «Кабинет 305». Ключ `-e` действует один запуск. В [notice.yml](notice.yml) свой текст из двух строк — «Кабинет 204» и «Начало в 10». Если файла ещё нет, первый запуск покажет `changed=1`, повторный — `changed=0`.
+
 ## 1. Как команда выбирает машины
 
 [Настройки](http://127.0.0.1:8765/#show/config/1) · [Inventory](http://127.0.0.1:8765/#show/inventory/1) · [Разовые команды](http://127.0.0.1:8765/#show/adhoc/1)

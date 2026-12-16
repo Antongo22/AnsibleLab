@@ -1,0 +1,8 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    room: 204
+  tasks:
+    - name: Объявить аудиторию
+      ansible.builtin.debug:
+        msg: "Кабинет {{ room }}"
