@@ -6,9 +6,9 @@
 
 ## Быстрый старт
 
-Понадобятся Git и Python 3.13 или 3.14 с модулем venv. Для уроков 10–15 дополнительно нужны Docker с Compose, ssh и ssh-keygen.
+Понадобятся Git и **Python 3.13 или 3.14** с модулем `venv`. Для уроков 10–15 дополнительно нужны Docker с Compose, ssh и ssh-keygen.
 
-Работай в терминале macOS или Linux. **На Windows** открой Ubuntu или Debian в WSL 2 и перед клонированием выполни `cd ~`, чтобы проект попал в домашнюю папку Linux. Если проект уже скачан и `./lab web` просит установить Python, [перейди к исправлению ошибки](#windows-wsl).
+**На Windows** установи **WSL 2** и указанную версию Python внутри Linux. Команды ниже выполняй в терминале WSL.
 
 ```bash
 git clone https://github.com/Antongo22/AnsibleLab.git
@@ -17,57 +17,6 @@ cd AnsibleLab
 ```
 
 При первом запуске команда установит Ansible из [requirements.txt](requirements.txt) в локальное окружение. Нужен интернет. Дождись строки с адресом и открой [тренажёр на своём компьютере](http://127.0.0.1:8765/). Оставь терминал открытым. При следующем запуске достаточно перейти в папку AnsibleLab и снова выполнить `./lab web`.
-
-### Windows (WSL)
-
-> Установи Python 3.13 или 3.14 с модулем venv и снова запусти ./lab web
-
-Если после `./lab web` видишь это сообщение, проект уже скачан. Тренажёр ищет Python **внутри Linux**. Установка Python в Windows на эту проверку не влияет. Выполняй команды по порядку в том же терминале Ubuntu или Debian, где появилась ошибка.
-
-**1. Проверь, где лежит проект.**
-
-```bash
-pwd
-```
-
-Если путь начинается с `/home/` и заканчивается на `/AnsibleLab`, переходи к шагу 2. Если видишь `/mnt/c/Users/…/Downloads/AnsibleLab`, скопируй проект в [домашнюю папку Linux](https://learn.microsoft.com/ru-ru/windows/wsl/filesystems). Исходная папка останется в «Загрузках».
-
-```bash
-mkdir ~/AnsibleLab && cp -R . ~/AnsibleLab/ && cd ~/AnsibleLab && pwd
-```
-
-После копирования увидишь путь вроде `/home/student/AnsibleLab`. Если появилась надпись `File exists`, папка уже есть. Выполни `cd ~/AnsibleLab && ls` и проверь, что в списке есть файл `lab`. Продолжай работу в одной и той же копии проекта, чтобы сохранялся прогресс.
-
-**2. Установи Python и проверь версию.** Если `sudo` попросит пароль, введи пароль пользователя Linux и нажми Enter. Символы пароля при вводе не отображаются.
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv openssh-client
-python3 --version
-```
-
-Если видишь `Python 3.13.x` или `Python 3.14.x`, переходи к шагу 3.
-
-**Если версия 3.12 или ниже**, как в [Ubuntu 24.04](https://documentation.ubuntu.com/release-notes/24.04/), установи Python 3.13 рядом с системным. Для этого [pipx](https://pipx.pypa.io/latest/tutorial/run-applications.html) запустит установщик [uv](https://docs.astral.sh/uv/guides/install-python/).
-
-```bash
-sudo apt install -y pipx
-export PATH="$HOME/.local/bin:$PATH"
-pipx run uv python install 3.13
-python3.13 --version
-```
-
-На строке `installing uv...` загрузка может занять несколько минут. Дождись окончания установки. Последняя команда должна показать `Python 3.13.x`. Команда `python3 --version` может по-прежнему показывать 3.12. Скрипт `./lab` найдёт `python3.13` по имени.
-
-**3. Запусти тренажёр без sudo.**
-
-```bash
-./lab doctor && ./lab web
-```
-
-При первом запуске `./lab` сам создаст папку `.venv` и установит Ansible. В выводе `doctor` появятся версии Python и Ansible. Docker понадобится только с урока 10.
-
-Когда появится адрес, открой [тренажёр](http://127.0.0.1:8765/) в браузере Windows. Оставь терминал открытым. В следующий раз для проекта в домашней папке достаточно открыть тот же дистрибутив WSL и выполнить `cd ~/AnsibleLab && ./lab web`.
 
 ## Документация и показ на паре
 
