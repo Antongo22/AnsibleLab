@@ -1,0 +1,21 @@
+---
+- name: Практика 03
+  hosts: localhost
+  gather_facts: false
+  vars:
+    release: v1
+    app_port: 8080
+  tasks:
+    - name: Подготовить каталог
+      ansible.builtin.file:
+        path: "{{ lab_dir }}/app"
+        state: directory
+        mode: "0755"
+
+    - name: Описать запуск
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/app/config.env"
+        mode: "0644"
+        content: |
+          VERSION={{ release }}
+          PORT={{ app_port }}

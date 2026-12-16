@@ -1,0 +1,25 @@
+---
+- name: Практика 14
+  hosts: web
+  gather_facts: false
+  vars:
+    candidate: bad
+  tasks:
+    - name: Испытать кандидата
+      block:
+        - name: Только stable проходит проверку
+          ansible.builtin.assert:
+            that: candidate == 'stable'
+            fail_msg: "Учебная ошибка. Кандидат не прошёл тест."
+        - ansible.builtin.set_fact:
+            verdict: accepted
+      rescue:
+        - name: Отметить отклонённую версию
+          ansible.builtin.set_fact:
+            verdict: rejected
+      always:
+        - name: Сохранить решение
+          ansible.builtin.copy:
+            dest: /home/student/verdict.txt
+            content: "{{ verdict }}\n"
+            mode: "0644"

@@ -1,0 +1,21 @@
+---
+- name: Практика 08
+  hosts: localhost
+  gather_facts: false
+  vars:
+    release: v1
+  tasks:
+    - name: Подготовить версию
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/desired.txt"
+        content: "{{ release }}\n"
+        mode: "0644"
+      notify: Активировать версию
+
+  handlers:
+    - name: Активировать версию
+      ansible.builtin.copy:
+        src: "{{ lab_dir }}/desired.txt"
+        dest: "{{ lab_dir }}/active.txt"
+        remote_src: true
+        mode: "0644"

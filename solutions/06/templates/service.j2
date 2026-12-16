@@ -1,0 +1,7 @@
+version={{ release }}
+{% for node in upstreams %}
+server={{ node }}:8080
+{% endfor %}
+{% if debug_mode %}
+debug=on
+{% endif %}

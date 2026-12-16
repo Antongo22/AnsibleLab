@@ -17,7 +17,7 @@ class TestUI(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir,previous)
         path=Path(tmp.name)
-        for folder in ("tools","lessons","starters","infra"):
+        for folder in ("tools","lessons","starters","solutions","infra"):
             shutil.copytree(folder,path/folder)
         shutil.copytree("starters",path/"work")
         for file in ("ansible.cfg","lab","compose.yaml","inventory.yml","GUIDE.md"):
@@ -36,14 +36,36 @@ class TestUI(unittest.TestCase):
         web.JOB.stop()
         self.fail('Ansible timed out')
 
-    def test_allowed(self):
+    def test_solutions_on_request(self):
         for i in range(1,16):
             n=f"{i:02}"
             info=web.api("lesson",{"lesson":n})
             self.assertEqual(info["original"],info["files"])
-            self.assertIsNone(info["answer"])
+            self.assertTrue(info["hasSolution"], n)
+            self.assertNotIn("answer",info)
+            answer=web.api("solution",{"lesson":n})
+            self.assertEqual(answer.keys(),info["files"].keys())
+            self.assertNotEqual(answer,info["files"])
+            for name,text in answer.items():
+                self.assertEqual(text,(Path("solutions")/n/name).read_text())
+            self.assertEqual(web.api("lesson",{"lesson":n})["files"],info["files"])
+        self.assertEqual(web.passed(),[])
+
+    def test_missing_solution(self):
+        Path("solutions/06/templates/service.j2").unlink()
+        info=web.api("lesson",{"lesson":"06"})
+        self.assertFalse(info["hasSolution"])
+        self.assertEqual(info["files"],info["original"])
+        with self.assertRaises(web.Invalid):
+            web.api("solution",{"lesson":"06"})
+        with self.assertRaises(web.Invalid):
+            self.launch(info,"demo","06")
+
+    def test_allowed(self):
         with self.assertRaises(web.Invalid):
             web.api("lesson",{"lesson":"../"})
+        with self.assertRaises(web.Invalid):
+            web.api("solution",{"lesson":"../"})
         with self.assertRaises(web.Invalid):
             web.api("start",{"lesson":"15","action":"test"})
         with self.assertRaises(web.Invalid):
@@ -53,14 +75,21 @@ class TestUI(unittest.TestCase):
         info=web.api("lesson",{"lesson":"01"})
         self.assertIn("Здесь будет имя узла",self.launch(info,"run")["output"])
         self.assertNotEqual(self.launch(info,"check")["code"],0)
-        with self.assertRaises(web.Invalid):
-            self.launch(info,"demo")
+        example=self.launch(info,"demo")
+        self.assertEqual(example["code"],0,example["output"])
+        self.assertIn("Привет, localhost!",example["output"])
+        self.assertEqual(web.api("lesson",{"lesson":"01"})["files"],info["files"])
+        self.assertEqual(web.passed(),[])
         corrected=info["files"]["main.yml"]+"\n# Черновик\n"
         edit=dict(lesson="01",files={"main.yml":corrected},revision=info["revision"])
         saved=web.api("save",edit)
         with self.assertRaises(web.Invalid):
             web.api("save",dict(edit,files=info["original"]))
-        progress.record("01",progress.snapshot("01"))
+        solution=web.api("solution",{"lesson":"01"})
+        saved=web.api("save",dict(lesson="01",files=solution,revision=saved["revision"]))
+        self.assertEqual(web.passed(),[])
+        checked=self.launch(saved,"check")
+        self.assertEqual(checked["code"],0,checked["output"])
         self.assertEqual(web.passed(),["01"])
         web.api("save",dict(lesson="01",files=info["original"],revision=saved["revision"]))
         self.assertEqual(web.passed(),[])

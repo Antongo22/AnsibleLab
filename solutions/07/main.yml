@@ -1,0 +1,22 @@
+---
+- name: Практика 07
+  hosts: localhost
+  gather_facts: true
+  tasks:
+    - name: Спросить имя ядра у системы
+      ansible.builtin.command: uname -s
+      register: kernel
+      changed_when: false
+
+    - name: Сравнить независимые источники
+      ansible.builtin.assert:
+        that:
+          - kernel.rc == 0
+          - kernel.stdout == ansible_facts['system']
+        success_msg: "Ядро {{ kernel.stdout }}"
+
+    - name: Записать результат команды
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/kernel.txt"
+        content: "{{ kernel.stdout }}\n"
+        mode: "0644"

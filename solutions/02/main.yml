@@ -1,0 +1,10 @@
+---
+- name: Практика 02
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Сохранить строку на диске
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/hello.txt"
+        content: "hello ansible\n"
+        mode: "0600"

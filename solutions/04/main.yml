@@ -1,0 +1,12 @@
+---
+- name: Практика 04
+  hosts: localhost
+  gather_facts: false
+  vars:
+    app_port: 8080
+  tasks:
+    - name: Настроить порт
+      ansible.builtin.lineinfile:
+        path: "{{ lab_dir }}/service.env"
+        regexp: '^PORT='
+        line: "PORT={{ app_port }}"

@@ -1,0 +1,17 @@
+---
+- name: Практика 05
+  hosts: localhost
+  gather_facts: false
+  vars:
+    services:
+      - {name: api, port: 8000, enabled: true}
+      - {name: mail, port: 8025, enabled: false}
+      - {name: web, port: 8080, enabled: true}
+  tasks:
+    - name: Записать порты включённых сервисов
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/{{ item.name }}.port"
+        content: "{{ item.port | string }}\n"
+        mode: "0644"
+      loop: "{{ services }}"
+      when: item.enabled

@@ -1,0 +1,12 @@
+---
+- name: Практика 11
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Настроить узел
+      ansible.builtin.copy:
+        dest: /home/student/region.env
+        mode: "0644"
+        content: |
+          REGION={{ region }}
+          WEIGHT={{ weight }}

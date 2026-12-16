@@ -1,0 +1,8 @@
+---
+- name: Практика 01
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Первая задача
+      ansible.builtin.debug:
+        msg: "Привет, {{ inventory_hostname }}!"

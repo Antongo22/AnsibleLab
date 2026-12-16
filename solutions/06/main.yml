@@ -1,0 +1,14 @@
+---
+- name: Практика 06
+  hosts: localhost
+  gather_facts: false
+  vars:
+    release: v1
+    upstreams: [blue, green]
+    debug_mode: false
+  tasks:
+    - name: Сформировать конфигурацию
+      ansible.builtin.template:
+        src: service.j2
+        dest: "{{ lab_dir }}/service.conf"
+        mode: "0644"

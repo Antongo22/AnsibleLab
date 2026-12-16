@@ -1,0 +1,41 @@
+---
+- name: Практика 13
+  hosts: web
+  gather_facts: false
+  become: true
+  vars:
+    release: v1
+  tasks:
+    - name: Опубликовать проверенную конфигурацию Nginx
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        mode: "0644"
+        validate: /usr/sbin/nginx -t -c %s
+      notify: Перечитать конфигурацию
+
+    - name: Проверить наличие процесса
+      ansible.builtin.command: pgrep -x nginx
+      register: nginx_process
+      failed_when: nginx_process.rc not in [0, 1]
+      changed_when: false
+
+    - name: Запустить Nginx при отсутствии процесса
+      ansible.builtin.command: /usr/sbin/nginx
+      when: nginx_process.rc == 1
+
+    - name: Применить настройки до запроса
+      ansible.builtin.meta: flush_handlers
+
+    - name: Дождаться новой версии
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/status
+        return_content: true
+      register: reply
+      until: reply.status == 200 and reply.content | trim == inventory_hostname ~ ' ' ~ release
+      retries: 5
+      delay: 1
+
+  handlers:
+    - name: Перечитать конфигурацию
+      ansible.builtin.command: /usr/sbin/nginx -s reload

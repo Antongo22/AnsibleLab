@@ -185,12 +185,15 @@ def api(path, data):
     if path=="guide":
         return {"text":Path("GUIDE.md").read_text(),"inventory":Path("inventory.yml").read_text()}
     require(n in LESSONS)
-    instructor=(Path("solutions")/n).is_dir()
+    has_solution=all((Path("solutions")/n/f).is_file() for f in FILES[n])
     if path=="lesson":
         files=read_files("work",n)
         return dict(text=LESSONS[n].read_text(),files=files,revision=revision(files),
-                    original=read_files("starters",n),answer=read_files("solutions",n) if instructor else None,
+                    original=read_files("starters",n),hasSolution=has_solution,
                     outputs=outputs(n))
+    if path=="solution":
+        require(has_solution, "В этой копии проекта нет решения для урока.")
+        return read_files("solutions",n)
     if path=="outputs":
         return outputs(n)
     with LOCK:
@@ -200,7 +203,7 @@ def api(path, data):
         require(path=="start" and data.get("action") in ACTIONS)
         require(data.get("revision")==revision(read_files("work",n)), "Файлы изменились на диске. Обнови страницу перед запуском.")
         if data["action"]=="demo":
-            require(instructor)
+            require(has_solution)
         JOB=Run(data["action"],n,data.get("params"))
         return JOB.snapshot()
 

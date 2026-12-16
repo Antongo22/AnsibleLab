@@ -25,7 +25,7 @@ w.fetch=async(path,{body})=>{
  if(path==='/api/state')return {ok:true,json:async()=>({hosts:{},passed:['01']})}
  assert.equal(path,'/api/lesson')
  const files={'main.yml':read('../starters/'+lesson+'/main.yml')}
- return {ok:true,json:async()=>({text:read('../lessons/'+lesson+'.md'),files,original:files,answer:null,revision:'a',outputs:{}})}
+ return {ok:true,json:async()=>({text:read('../lessons/'+lesson+'.md'),files,original:files,hasSolution:true,revision:'a',outputs:{}})}
 }
 const all=selector=>Array.from(d.querySelectorAll(selector))
 const text=id=>$(id).textContent

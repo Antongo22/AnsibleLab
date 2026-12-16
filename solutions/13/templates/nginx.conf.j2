@@ -1,0 +1,12 @@
+pid /run/nginx/nginx.pid;
+events {}
+http {
+    server {
+        listen 8080;
+        default_type text/plain;
+        root /srv/www;
+        location = /status {
+            return 200 "{{ inventory_hostname }} {{ release }}\n";
+        }
+    }
+}

@@ -1,0 +1,26 @@
+---
+- name: Практика 12
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Каталог для серверной настройки
+      become: true
+      ansible.builtin.file:
+        path: /opt/ith-lab
+        owner: root
+        group: student
+        mode: "0750"
+        state: directory
+
+    - name: Разрешить группе только чтение
+      become: true
+      ansible.builtin.copy:
+        dest: /opt/ith-lab/policy.txt
+        content: "read only\n"
+        owner: root
+        group: student
+        mode: "0640"
+
+    - name: Проверить чтение от student
+      ansible.builtin.command: cat /opt/ith-lab/policy.txt
+      changed_when: false

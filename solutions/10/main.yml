@@ -1,0 +1,18 @@
+---
+- name: Практика 10
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Проверить удалённый Python
+      ansible.builtin.ping:
+
+    - name: Получить реальное имя Linux
+      ansible.builtin.command: hostname
+      changed_when: false
+      register: machine
+
+    - name: Сопоставить два имени
+      ansible.builtin.copy:
+        dest: /home/student/node.txt
+        content: "{{ inventory_hostname }}={{ machine.stdout }}\n"
+        mode: "0644"

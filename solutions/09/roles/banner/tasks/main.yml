@@ -1,0 +1,6 @@
+---
+- name: Сгенерировать приветствие роли
+  ansible.builtin.template:
+    src: banner.j2
+    dest: "{{ lab_dir }}/banner.txt"
+    mode: "0644"

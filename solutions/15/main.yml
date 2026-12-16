@@ -1,0 +1,9 @@
+---
+- name: Практика 15
+  hosts: web
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  serial: 1
+  roles:
+    - site

@@ -13,6 +13,7 @@ w.scrollTo=()=>{}
 w.HTMLDialogElement.prototype.showModal ??= function(){this.open=true}
 w.HTMLDialogElement.prototype.close ??= function(){this.open=false}
 let passed=[], runs=0
+const solutions=[]
 function files(root,id){
  const dir='../'+root+'/'+id+'/'
  return Object.fromEntries(readdirSync(dir,{recursive:true}).sort().filter(f=>/\.(j2|yml)$/.test(f)).map(f=>[f,read(dir+f)]))
@@ -22,7 +23,8 @@ w.fetch=async (path,options)=>{
  let result
  switch(path){
  case '/api/state':result={hosts:{},passed,completed:passed.length===15?1780000000:null};break
- case '/api/lesson':result={text:read('../lessons/'+id+'.md'),files:files('starters',id),original:files('starters',id),answer:null,revision:'a',outputs:{}};break
+ case '/api/lesson':result={text:read('../lessons/'+id+'.md'),files:files('starters',id),original:files('starters',id),hasSolution:true,revision:'a',outputs:{}};break
+ case '/api/solution':solutions.push(id);result=files('solutions',id);break
  case '/api/guide':result={text:read('../GUIDE.md')};break
  case '/api/start':
   runs++
@@ -60,8 +62,30 @@ try {
   }
   $('tabs').children[1].click()
   assert.ok($('reading').textContent.length>500)
-  $('tabs').children[2].click()
   assert.ok(!$('answer')&&!$('opt-answer'))
+  const editor=$('editor').textContent
+  const id=String(i+1).padStart(2,'0')
+  $('tabs').children[2].click()
+  assert.equal(solutions.length,i)
+  assert.ok(!$('modal').open&&!$('opt-answer'))
+  assert.equal($('answer').textContent,'Показать решение')
+  assert.ok($('reading').querySelector('p').textContent.length>30)
+  assert.ok(!$('reading').querySelector('pre'))
+  $('answer').click()
+  await delay(10)
+  assert.equal(solutions.length,i+1)
+  assert.equal(solutions[i],id)
+  assert.ok($('modal').open&&$('demo'))
+  const expected=files('solutions',id)
+  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody h3'),h=>h.textContent),Object.keys(expected))
+  assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),Object.values(expected))
+  $('close').click()
+  assert.equal($('editor').textContent,editor)
+  assert.equal($('count').textContent,'1 / 15')
+  assert.equal(runs,2)
+  $('tabs').children[0].click()
+  $('tabs').children[2].click()
+  assert.ok(!$('modal').open&&$('answer'))
   $('tabs').children[0].click()
  }
  $('submit').click()
@@ -97,5 +121,5 @@ try {
  await delay(15)
  assert.equal($('toast').hidden,true,$('toast').textContent)
  assert.ok($('modalBody').textContent.includes('Ansible'))
- console.log('15 lessons, file tabs, lesson notes, hints, console, progress and guide OK')
+ console.log('15 lessons, file tabs, hints, on-demand solutions, console, progress and guide OK')
 } finally {w.close()}

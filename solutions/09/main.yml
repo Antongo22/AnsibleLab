@@ -1,0 +1,6 @@
+---
+- name: Практика 09
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - banner

@@ -185,15 +185,31 @@ function renderReading(){
   click('docMistake',()=>docs.example(n,5))
  }else if(tab===1)html('reading',md.render(theory))
  else {
-  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}
-    ${lab.answer?`<button class="secondary" id="answer">${icon(Code2)}Показать решение</button>`:''}`)
-  if(lab.answer)click('answer',showAnswer)
+  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+  if(lab.hasSolution||lab.answer){
+   const next=$('reading').querySelector('p:last-child > a:only-child')?.parentElement
+   const button=`<p><button class="secondary" id="answer" aria-haspopup="dialog">${icon(Code2)}Показать решение</button></p>`
+   if(next)next.insertAdjacentHTML('beforebegin',button)
+   else $('reading').insertAdjacentHTML('beforeend',button)
+   click('answer',showAnswer)
+  }
  }
  enhance($('reading'));$('reading').scrollTop=0
 }
-function showAnswer(){
- modal('Решение · '+course[n-1][0],Object.entries(lab.answer).map(([key,v])=>`<h3>${esc(key)}</h3>${codebox(v)}`).join('')+'<button class="primary" id="demo">'+icon(Play,16)+'Запустить пример</button>')
- click('demo',()=>{close();start('demo')})
+async function showAnswer(){
+ const button=$('answer')
+ button.disabled=true
+ try{
+  // An already running server from an older checkout sends the answer with the lesson.
+  const files=lab.answer||await api('solution',{lesson:num(n)})
+  if(button!==$('answer')||loading||!$('docs').hidden||$('modal').open)return
+  const code=Object.entries(files).map(([name,value])=>`<h3>${esc(name)}</h3>${codebox(value)}`).join('')
+  const target=n>=10?'Пример выполнится на тех же узлах blue и green.':'Пример выполнится в отдельной папке.'
+  modal('Решение · '+course[n-1][0],`<p>Сравни пример со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
+   ${code}<p>${target} Твой код в редакторе сохранится.</p>
+   <button class="primary" id="demo">${icon(Play,16)}Запустить пример</button>`)
+  click('demo',()=>{close();start('demo')})
+ }finally{button.disabled=false}
 }
 function present(){
  const [title,mins]=course[n-1]
@@ -239,11 +255,9 @@ function validIndex(v){return +v>=1&&+v<=15&&Number.isInteger(+v)?+v:null}
 function refreshMenu(){
  html('extras',[
   [ScrollIcon(),'План изменений','plan'],
-  [icon(Settings2,16),'Параметры запуска'+(Object.keys(params).length?' • '+Object.keys(params).length:''),'params'],
-  [icon(Code2,16),'Показать решение','answer']
- ].filter(([,,id])=>id!=='answer'||lab.answer).map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
+  [icon(Settings2,16),'Параметры запуска'+(Object.keys(params).length?' • '+Object.keys(params).length:''),'params']
+ ].map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
  click('opt-plan',()=>start('plan'))
- if(lab.answer)click('opt-answer',showAnswer)
  click('opt-params',()=>{
   modal('Параметры запуска','<p>По одной переменной на строку. Параметры действуют для запуска и плана до смены урока. У проверки свои входные данные.</p><textarea id="vars" spellcheck="false" rows="6" placeholder="release=v2&#10;app_port=9000"></textarea><button class="primary" id="setVars">Применить</button>')
   $('vars').value=Object.entries(params).map(([k,v])=>k+'='+v).join('\n')
