@@ -1,0 +1,10 @@
+- name: Подготовить каталог
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/out"
+    state: directory
+    mode: "0700"
+- name: Создать баннер для узла
+  ansible.builtin.template:
+    src: banner.j2
+    dest: "{{ playbook_dir }}/out/{{ inventory_hostname }}.txt"
+    mode: "0600"

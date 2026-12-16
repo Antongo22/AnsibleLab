@@ -1,0 +1,7 @@
+- hosts: web
+  gather_facts: false
+  vars:
+    weight: 40
+  tasks:
+    - ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} → {{ weight }}"

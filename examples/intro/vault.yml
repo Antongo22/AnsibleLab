@@ -1,0 +1,15 @@
+- hosts: blue
+  gather_facts: false
+  vars_files:
+    - secrets.yml
+  tasks:
+    - name: Проверить наличие учебного значения
+      ansible.builtin.assert:
+        that:
+          - demo_token is defined
+          - demo_token is string
+          - demo_token | length > 0
+      no_log: true
+    - name: Сообщить результат без значения
+      ansible.builtin.debug:
+        msg: "Переменная доступна"

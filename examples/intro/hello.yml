@@ -1,0 +1,6 @@
+- hosts: web
+  gather_facts: false
+  tasks:
+    - name: Подписать узел
+      ansible.builtin.debug:
+        msg: "Узел {{ inventory_hostname }}"

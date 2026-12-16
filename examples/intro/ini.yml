@@ -1,0 +1,15 @@
+- hosts: blue
+  gather_facts: false
+  tasks:
+    - name: Подготовить каталог
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/out"
+        state: directory
+        mode: "0700"
+    - name: Задать порт приложения
+      community.general.ini_file:
+        path: "{{ playbook_dir }}/out/app.ini"
+        section: server
+        option: port
+        value: "8080"
+        mode: "0600"

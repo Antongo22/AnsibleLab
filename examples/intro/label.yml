@@ -1,0 +1,10 @@
+- hosts: blue
+  gather_facts: false
+  vars:
+    release: v1
+  tasks:
+    - name: Записать учебную версию
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/label.txt"
+        content: "{{ release }}\n"
+        mode: "0600"

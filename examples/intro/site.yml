@@ -1,0 +1,8 @@
+- hosts: all
+  gather_facts: false
+  pre_tasks:
+    - name: Проверить выбор учебной среды
+      ansible.builtin.assert:
+        that: stage | default('') in ['dev', 'demo']
+  roles:
+    - banner

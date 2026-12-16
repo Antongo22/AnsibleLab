@@ -1,11 +1,11 @@
 import './docs.css'
-import {lectures} from './lectures'
+import {syllabus,locationLabel} from './syllabus.js'
 import {course} from './course'
 import {Presentation,BookOpenText,Maximize,Minimize,PanelLeft,ArrowLeft,ArrowRight,X,CircleHelp,CircleCheck,SquareTerminal,Network,Bell,User,Lock,FileText,ListTree,Server,Laptop,Code2,Play,NotebookPen,Copy,Check} from 'lucide'
 
 const symbols={laptop:Laptop,server:Server,list:ListTree,code:Code2,file:FileText,terminal:SquareTerminal,check:CircleCheck,network:Network,bell:Bell,user:User,lock:Lock,play:Play}
 const steps=['Разбор','Пример','Демонстрация']
-const total=lectures.flat().length
+const total=syllabus.length*steps.length
 const perTopic=steps.length
 const num=i=>String(i).padStart(2,'0')
 
@@ -14,11 +14,13 @@ export function setupDocs({icon,esc,openLesson,current}){
  const root=$('docs'),open=$('openDocs')
  const button=(id,svg,label,cls='')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(svg,18)}<span>${label}</span></button>`
  const compact=(id,svg,label)=>button(id,svg,label,'d-compact')
- let topic=1,step=0,show=false,revealed=false,notes=false,returnTo=null,resumeShow=null
- const entry=()=>lectures[topic-1][step]
+ let topic=1,step=0,show=false,revealed=false,notes=true,returnTo=null,resume=null
+ const chapter=()=>syllabus[topic-1]
+ const entry=()=>chapter().slides[step]
+ const lookup=id=>Math.max(1,syllabus.findIndex(c=>c.id===id)+1)
  const index=()=>(topic-1)*perTopic+step
- const url=()=>`#${show?'show':'docs'}/${num(topic)}/${step+1}`
- const route=()=>/^#(docs|show)(?:\/(\d{1,2})(?:\/(\d))?)?$/.exec(location.hash)
+ const url=()=>`#${show?'show':'docs'}/${chapter().id}/${step+1}`
+ const route=()=>/^#(docs|show)(?:\/([a-z]+|\d{1,2})(?:\/(\d))?)?$/.exec(location.hash)
  const focus=id=>$(id)?.focus({preventScroll:true})
  open.innerHTML=icon(Presentation,18)+'<span>Документация</span>'
  root.innerHTML=`
@@ -28,14 +30,14 @@ export function setupDocs({icon,esc,openLesson,current}){
     <div class="d-breadcrumb">Документация</div>
     <div class="d-actions">
      ${button('docPresent',Presentation,'Начать показ','primary')}
-     ${button('docRead',BookOpenText,'К конспекту')}
+     ${button('docRead',BookOpenText,'К чтению')}
      ${compact('docFull',Maximize,'На весь экран (F)')}
      ${compact('docClose',X,'Закрыть документацию')}
     </div>
   </div>
   <div id="docTopics" aria-label="Содержание лекций" role="navigation">
-    ${course.map(([label],i)=>(i===0?'<h3>Локальная практика</h3>':i===9?'<h3>Серверы Linux</h3>':'')+
-     `<button data-topic="${i+1}"><span>${num(i+1)}</span>${esc(label)}</button>`).join('')}
+    ${syllabus.map(({title,id,section},i)=>(section?`<h3>${section}</h3>`:'')+
+     `<button data-topic="${id}"><span>${num(i+1)}</span>${esc(title)}</button>`).join('')}
   </div>
   <button id="docShade" aria-label="Скрыть содержание"></button>
   <div class="d-work">
@@ -45,11 +47,10 @@ export function setupDocs({icon,esc,openLesson,current}){
     </div>
     <div id="docScroll">
      <div id="docPage" tabindex="-1" aria-labelledby="slideTitle"></div>
-     <div id="docNotes"><div>${icon(NotebookPen,17)} Конспект преподавателя</div><p></p></div>
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
-     ${button('docToggleNotes',NotebookPen,'Конспект')}
+     ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <kbd>A</kbd> Ответ <kbd>F</kbd> Весь экран</div>
      <div class="d-nav">
        ${compact('docPrev',ArrowLeft,'Предыдущий слайд (←)')}
@@ -77,7 +78,7 @@ export function setupDocs({icon,esc,openLesson,current}){
   }).join('')}</table></div>`
   const demo=v.type==='demo'
   return `<div class="d-code"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
-   ${demo?'Терминал':esc(v.name)}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
+   ${demo?'Терминал · '+locationLabel(chapter().id,step):esc(v.name)}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
    ${demo?`<pre>${v.commands.split('\n').map(line=>'<b>❯ </b>'+esc(line)).join('\n')}</pre>
     <div class="d-out">Пример результата</div><pre>${esc(v.result)}</pre>`:`<pre>${formatCode(v.text)}</pre>`}
    </div>`
@@ -87,8 +88,8 @@ export function setupDocs({icon,esc,openLesson,current}){
   root.classList.toggle('presenting',show)
   root.classList.remove('topicsOpen')
   $('docMenu').setAttribute('aria-expanded','false')
-  $('docTopic').innerHTML=`<span>Урок ${num(topic)}</span> ${esc(course[topic-1][0])}`
-  for(const el of root.querySelectorAll('[data-topic]'))el.setAttribute('aria-current',+el.dataset.topic===topic?'page':'false')
+  $('docTopic').innerHTML=`<span>Тема ${num(topic)}</span> ${esc(chapter().title)}`
+  for(const el of root.querySelectorAll('[data-topic]'))el.setAttribute('aria-current',el.dataset.topic===chapter().id?'page':'false')
   for(const el of root.querySelectorAll('[data-step]'))el.setAttribute('aria-current',+el.dataset.step===step?'step':'false')
   $('docPage').innerHTML=`
    <div class="d-slide">
@@ -99,6 +100,7 @@ export function setupDocs({icon,esc,openLesson,current}){
     </div>
     <div class="d-visual">${visual(item.visual)}</div>
    </div>
+   <div id="docNotes"><div>${icon(NotebookPen,17)} Пояснение</div><p>${esc(item.notes)}</p></div>
    <div class="d-quiz">
     <div>${icon(CircleHelp,22)}<strong>${esc(item.question)}</strong></div>
     <button id="docReveal" aria-controls="docAnswer"></button>
@@ -120,13 +122,12 @@ export function setupDocs({icon,esc,openLesson,current}){
     el.title='Текст выделен. Скопируй его вручную.'
    }
   }
-  $('docNotes').querySelector('p').textContent=item.notes
   $('docCounter').innerHTML=`<b>${num(index()+1)}</b> / ${total}`
   $('docPrev').disabled=index()===0
   $('docNext').disabled=index()===total-1
   $('docLine').style.width=(index()+1)/total*100+'%'
-  $('docPractice').querySelector('span').textContent='К практике '+num(topic)
-  $('docPractice').setAttribute('aria-label','Перейти к уроку '+num(topic))
+  $('docPractice').querySelector('span').textContent='К практике '+num(chapter().lesson)
+  $('docPractice').setAttribute('aria-label','Перейти к уроку '+num(chapter().lesson))
   document.title=item.title+' · AnsibleLab'
   updateAnswer()
   updateNotes()
@@ -150,15 +151,16 @@ export function setupDocs({icon,esc,openLesson,current}){
   $('docToggleNotes').setAttribute('aria-pressed',notes)
  }
  function display(nextTopic,nextStep,present,push=false){
-  if(!lectures[nextTopic-1]?.[nextStep])return
+  if(!syllabus[nextTopic-1]?.slides[nextStep])return
   if(root.hidden){
    returnTo=document.activeElement
    for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=true
    document.body.classList.add('docs-open')
    root.hidden=false
   }
-  topic=nextTopic;step=nextStep;show=present;revealed=false;notes=false
-  localStorage.setItem('lecture.'+topic,String(step))
+  if(!show||!present)notes=true
+  topic=nextTopic;step=nextStep;show=present;revealed=false
+  localStorage.setItem('docs.last',chapter().id+'/'+step)
   if(location.hash!==url())history[push?'pushState':'replaceState'](null,'',url())
   render()
   focus('docPage')
@@ -170,24 +172,25 @@ export function setupDocs({icon,esc,openLesson,current}){
   if(root.hidden)return
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
   root.hidden=true
+  show=false
   document.body.classList.remove('docs-open')
   for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=false
   document.title=course[current()-1][0]+' · AnsibleLab'
   returnTo?.focus({preventScroll:true})
  }
  function exit(practice){
+  if(practice)resume={topic,step,show}
   hide()
   if(practice){
-   resumeShow=show?topic:null
    history.replaceState(null,'','#'+num(current()))
-   openLesson(topic)
+   openLesson(chapter().lesson)
   }else history.replaceState(null,'','#'+num(current()))
  }
  function fromURL(){
   const match=route()
   if(!match){hide();return false}
-  const i=+match[2]||1
-  display(lectures[i-1]?i:1,Math.max(0,Math.min(perTopic-1,(+match[3]||1)-1)),match[1]==='show')
+  const id=match[2]||'start'
+  display(lookup(/^\d+$/.test(id)?num(id):id),Math.max(0,Math.min(perTopic-1,(+match[3]||1)-1)),match[1]==='show')
   return true
  }
  function mode(){
@@ -205,7 +208,7 @@ export function setupDocs({icon,esc,openLesson,current}){
    $('docFull').title='Используй полноэкранный режим браузера'
   }
  }
- $('docToggleNotes').title='Показать или скрыть конспект (N)'
+ $('docToggleNotes').title='Показать или скрыть пояснение (N)'
  $('docFull').hidden=!document.fullscreenEnabled
  if(!document.fullscreenEnabled)root.querySelector('.d-shortcuts').innerHTML='<kbd>←</kbd><kbd>→</kbd> Слайды <kbd>A</kbd> Ответ'
  document.addEventListener('fullscreenchange',()=>{
@@ -215,14 +218,18 @@ export function setupDocs({icon,esc,openLesson,current}){
   $('docFull').setAttribute('aria-label',$('docFull').title)
  })
  open.onclick=()=>{
-  const i=current()
-  const last=Number(localStorage.getItem('lecture.'+i))
-  display(i,lectures[i-1][last]?last:0,resumeShow===i,true)
-  resumeShow=null
+  if(resume&&syllabus[resume.topic-1].lesson===current()){
+   display(resume.topic,resume.step,resume.show,true)
+  }else{
+   const [id,last]=(localStorage.getItem('docs.last')||'start/0').split('/')
+   const i=lookup(id)
+   display(i,syllabus[i-1].slides[+last]?+last:0,false,true)
+  }
+  resume=null
  }
  $('docTopics').onclick=e=>{
   const btn=e.target.closest('[data-topic]')
-  if(btn)display(+btn.dataset.topic,0,show)
+  if(btn)display(lookup(btn.dataset.topic),0,show)
  }
  $('docSteps').onclick=e=>{
   const btn=e.target.closest('[data-step]')
