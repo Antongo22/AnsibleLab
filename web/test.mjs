@@ -1,0 +1,91 @@
+// Offline component test. Uses local files with an in-memory data source only.
+import {JSDOM} from 'jsdom'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {setTimeout as delay} from 'node:timers/promises'
+
+const read=f=>readFileSync(f,'utf8')
+const dom=new JSDOM(read('index.html'),{runScripts:'outside-only',pretendToBeVisual:true,url:'https://unit.invalid/'})
+const w=dom.window, d=w.document, $=id=>d.getElementById(id)
+w.Range.prototype.getClientRects=()=>[]
+w.Range.prototype.getBoundingClientRect=()=>new w.DOMRect()
+w.scrollTo=()=>{}
+w.HTMLDialogElement.prototype.showModal ??= function(){this.open=true}
+w.HTMLDialogElement.prototype.close ??= function(){this.open=false}
+let passed=[], runs=0
+function files(root,id){
+ const dir='../'+root+'/'+id+'/'
+ return Object.fromEntries(readdirSync(dir,{recursive:true}).sort().filter(f=>/\.(j2|yml)$/.test(f)).map(f=>[f,read(dir+f)]))
+}
+w.fetch=async (path,options)=>{
+ const req=JSON.parse(options.body),id=req.lesson
+ let result
+ switch(path){
+ case '/api/state':result={hosts:{},passed,completed:passed.length===15?1780000000:null};break
+ case '/api/lesson':result={text:read('../lessons/'+id+'.md'),files:files('starters',id),original:files('starters',id),answer:null,revision:'a',outputs:{}};break
+ case '/api/guide':result={text:read('../GUIDE.md')};break
+ case '/api/start':
+  runs++
+  result={id:'job',action:req.action,lesson:id,output:'ok: [localhost]',code:0}
+  if(req.action==='check')passed=[id]
+  break
+ case '/api/outputs':result={};break
+ default:throw Error(path)
+ }
+ return {ok:true,json:async()=>result}
+}
+try {
+ w.eval(read('dist/app.js'))
+ await delay(50)
+ assert.equal($('toast').hidden,true,$('toast').textContent)
+ assert.equal(d.querySelectorAll('button.lesson').length,15)
+ assert.equal($('title').textContent,'Первый плейбук')
+ assert.match($('editor').textContent,/Здесь будет имя узла/)
+ $('run').click()
+ await delay(15)
+ assert.match($('output').textContent,/ok: /)
+ $('check').click()
+ await delay(15)
+ assert.equal(runs,2)
+ assert.equal($('count').textContent,'1 / 15')
+ for(let i=0;i<15;i++){
+  d.querySelectorAll('button.lesson')[i].click()
+  await delay(10)
+  assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
+  assert.equal(d.querySelectorAll('.steps li').length,3)
+  for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
+   Array.from($('fileTabs').children).find(b=>b.title===name).click()
+   assert.equal($('fileTabs').querySelector('.active').title,name)
+  }
+  $('tabs').children[1].click()
+  assert.ok($('reading').textContent.length>500)
+  $('tabs').children[2].click()
+  assert.ok(!$('answer')&&!$('opt-answer'))
+  $('tabs').children[0].click()
+ }
+ $('submit').click()
+ await delay(15)
+ assert.ok($('missing')&&!d.querySelector('.complete'))
+ assert.equal(d.querySelectorAll('.scoreRow.ok').length,1)
+ $('close').click()
+ passed=Array.from({length:15},(_,i)=>String(i+1).padStart(2,'0'))
+ const last=passed.pop()
+ $('submit').click()
+ await delay(15)
+ assert.equal(d.querySelectorAll('.scoreRow.ok').length,14)
+ assert.ok(!d.querySelector('.complete')&&!$('studentName'))
+ $('close').click()
+ passed.push(last)
+ $('submit').click()
+ await delay(15)
+ assert.ok(d.querySelector('.complete'))
+ assert.match($('modalBody').textContent,/Курс пройден/)
+ assert.equal(d.querySelectorAll('.scoreRow.ok').length,15)
+ assert.ok($('studentName')&&$('studentGroup'))
+ $('close').click()
+ $('guide').click()
+ await delay(15)
+ assert.equal($('toast').hidden,true,$('toast').textContent)
+ assert.ok($('modalBody').textContent.includes('Ansible'))
+ console.log('15 lessons, file tabs, lesson notes, hints, console, progress and guide OK')
+} finally {w.close()}

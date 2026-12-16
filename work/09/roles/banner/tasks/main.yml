@@ -1,0 +1,4 @@
+---
+# TODO Используй template с файлом banner.j2 из каталога роли.
+- ansible.builtin.debug:
+    msg: "{{ title }}"

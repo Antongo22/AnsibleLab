@@ -1,0 +1,11 @@
+---
+- name: Практика 07
+  hosts: localhost
+  gather_facts: true
+  tasks:
+    - name: Спросить имя ядра у системы
+      ansible.builtin.command: uname -s
+      # TODO Сохрани результат, исправь статус чтения и проверь его через assert.
+    - name: Посмотреть факт Ansible
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['system'] }}"

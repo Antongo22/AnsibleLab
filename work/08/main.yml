@@ -1,0 +1,13 @@
+---
+- name: Практика 08
+  hosts: localhost
+  gather_facts: false
+  vars:
+    release: v1
+  tasks:
+    - name: Подготовить версию
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/desired.txt"
+        content: "{{ release }}\n"
+        mode: "0644"
+      # TODO Добавь notify на уровне задачи и обработчик в конце play.

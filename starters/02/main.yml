@@ -1,0 +1,11 @@
+---
+- name: Практика 02
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Сохранить строку на диске
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/hello.txt"
+        # TODO Запиши строку hello ansible с переносом строки, разреши чтение и запись только владельцу.
+        content: "черновик\n"
+        mode: "0644"

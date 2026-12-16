@@ -1,0 +1,12 @@
+.venv/
+.state/
+sandbox/
+__pycache__/
+*.retry
+.DS_Store
+
+web/node_modules/
+
+/solutions/
+*.zip
+.env

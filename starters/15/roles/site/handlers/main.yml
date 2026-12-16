@@ -1,0 +1,2 @@
+- name: Перечитать Nginx
+  ansible.builtin.command: /usr/sbin/nginx -s reload

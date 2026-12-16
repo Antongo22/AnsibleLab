@@ -1,0 +1,16 @@
+name: ith-ansible-school
+x-node: &node
+  image: ith-ansible-node:local
+  build: ./infra
+  environment:
+    LAB_PUBLIC_KEY: ${LAB_PUBLIC_KEY:-}
+  ports:
+    - "127.0.0.1::22"
+    - "127.0.0.1::8080"
+services:
+  blue:
+    <<: *node
+    hostname: blue
+  green:
+    <<: *node
+    hostname: green

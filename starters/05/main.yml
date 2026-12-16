@@ -1,0 +1,15 @@
+---
+- name: Практика 05
+  hosts: localhost
+  gather_facts: false
+  vars:
+    services:
+      - {name: api, port: 8000, enabled: true}
+      - {name: mail, port: 8025, enabled: false}
+      - {name: web, port: 8080, enabled: true}
+  tasks:
+    # TODO Замени debug на copy. Пропусти отключённые сервисы через when.
+    - name: Изучить элементы списка
+      ansible.builtin.debug:
+        msg: "{{ item }}"
+      loop: "{{ services }}"

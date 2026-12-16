@@ -1,0 +1,9 @@
+---
+- name: Практика 12
+  hosts: web
+  gather_facts: false
+  tasks:
+    # TODO Создай от root каталог /opt/ith-lab и файл policy.txt с режимом 0640.
+    - name: Узнать пользователя SSH
+      ansible.builtin.command: id -un
+      changed_when: false

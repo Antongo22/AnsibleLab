@@ -1,0 +1,13 @@
+pid /run/nginx/nginx.pid;
+events {}
+http {
+    server {
+        listen 8080;
+        default_type text/plain;
+        root /srv/www;
+        location = /status {
+            # TODO Верни имя узла и версию через пробел.
+            return 200 "draft\n";
+        }
+    }
+}

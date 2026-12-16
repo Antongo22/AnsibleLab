@@ -1,0 +1,11 @@
+---
+- name: Практика 11
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Настроить узел
+      ansible.builtin.copy:
+        dest: /home/student/region.env
+        mode: "0644"
+        # TODO Возьми значения из group_vars и host_vars.
+        content: "REGION=unknown\nWEIGHT=0\n"

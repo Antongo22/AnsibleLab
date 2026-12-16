@@ -1,0 +1,8 @@
+---
+- name: Практика 10
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Проверить удалённый Python
+      ansible.builtin.ping:
+    # TODO Спроси hostname через command, сохрани stdout в /home/student/node.txt на каждом сервере.

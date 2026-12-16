@@ -1,0 +1,10 @@
+---
+- name: Практика 15
+  hosts: web
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  # TODO Выкатывай по одному узлу и подключи роль site.
+  tasks:
+    - ansible.builtin.debug:
+        msg: "Готов к выпуску"

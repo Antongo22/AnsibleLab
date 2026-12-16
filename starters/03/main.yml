@@ -1,0 +1,11 @@
+---
+- name: Практика 03
+  hosts: localhost
+  gather_facts: false
+  vars:
+    release: v1
+    app_port: 8080
+  tasks:
+    # TODO Создай каталог app и конфиг app/config.env из переменных.
+    - ansible.builtin.debug:
+        msg: "{{ release }} на порту {{ app_port }}"
