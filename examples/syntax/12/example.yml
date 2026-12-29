@@ -1,0 +1,11 @@
+- hosts: web
+  gather_facts: false
+  tasks:
+    - ansible.builtin.stat:
+        path: /home/student
+      become: false
+      register: folder
+    - ansible.builtin.debug:
+        msg: >-
+          Владелец {{ folder.stat.pw_name }}
+          Права {{ folder.stat.mode }}

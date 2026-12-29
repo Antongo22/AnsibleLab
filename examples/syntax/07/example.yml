@@ -1,0 +1,11 @@
+- hosts: localhost
+  gather_facts: true
+  tasks:
+    - ansible.builtin.command: uname -r
+      register: result
+      changed_when: false
+    - ansible.builtin.assert:
+        that:
+          - result.rc == 0
+          - result.stdout == ansible_facts['kernel']
+        success_msg: "Версия ядра совпала"

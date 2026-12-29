@@ -6,6 +6,7 @@ lucide/dist/esm/icons/bell.mjs:
 lucide/dist/esm/icons/book-a.mjs:
 lucide/dist/esm/icons/book-open-text.mjs:
 lucide/dist/esm/icons/book-open.mjs:
+lucide/dist/esm/icons/braces.mjs:
 lucide/dist/esm/icons/check-check.mjs:
 lucide/dist/esm/icons/check.mjs:
 lucide/dist/esm/icons/chevron-down.mjs:

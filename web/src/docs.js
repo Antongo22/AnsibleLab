@@ -1,3 +1,4 @@
+import {setupSyntax} from './syntax-view.js'
 import {setupCompanion} from './companion.js'
 import './docs.css'
 import {locationLabel} from './syllabus.js'
@@ -6,7 +7,7 @@ import {setupVisuals} from './visuals.js'
 import {terms} from './terms.js'
 import './visuals.css'
 import {course} from './course'
-import {BookA,Clock3,Presentation,BookOpenText,Maximize,Minimize,PanelLeft,ArrowLeft,ArrowRight,X,CircleHelp,CircleCheck,SquareTerminal,Network,Bell,User,Lock,FileText,ListTree,Server,Laptop,Code2,Play,NotebookPen,Copy,Check} from 'lucide'
+import {Braces,BookA,Clock3,Presentation,BookOpenText,Maximize,Minimize,PanelLeft,ArrowLeft,ArrowRight,X,CircleHelp,CircleCheck,SquareTerminal,Network,Bell,User,Lock,FileText,ListTree,Server,Laptop,Code2,Play,NotebookPen,Copy,Check} from 'lucide'
 
 const symbols={laptop:Laptop,server:Server,list:ListTree,code:Code2,file:FileText,terminal:SquareTerminal,check:CircleCheck,network:Network,bell:Bell,user:User,lock:Lock,play:Play}
 const num=i=>String(i).padStart(2,'0')
@@ -50,6 +51,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
+     ${button('docSyntaxQuick',Braces,'Разбор синтаксиса')}
      ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
@@ -68,6 +70,9 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
    <div id="termList"></div>
   </dialog>`
 
+ const syntax=setupSyntax({root,full,icon,esc,formatCode})
+ $('docSyntaxQuick').title='Разбор синтаксиса (S)'
+ $('docSyntaxQuick').onclick=()=>syntax.open(entry(),chapter().title)
  const companion=setupCompanion({root,icon,esc,md})
  $('docTheory').onclick=()=>companion.open(entry().lesson)
  const normalize=text=>text.toLowerCase().replaceAll('ё','е')
@@ -108,6 +113,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   }).join('\n')
  }
  function visual(v){
+  if(v.type==='syntax')return ''
   const widget=visuals.html(v)
   if(widget)return widget
   if(v.type==='flow')return `<ol class="d-flow">${v.steps.map(([symbol,name,detail])=>
@@ -182,6 +188,8 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
     <button id="docReveal" aria-controls="docAnswer"></button>
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
+  syntax.attach($('docPage'),item)
+  $('docSyntaxQuick').hidden=item.visual.type==='syntax'
   visuals.attach(item.visual,lesson=>exit(true,lesson))
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
@@ -251,6 +259,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  }
  function hide(){
   if(root.hidden)return
+  syntax.close()
   companion.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
@@ -359,8 +368,8 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
-  if(companion.key(e))return
-  if(e.target.id==='vEdit'){
+  if(syntax.key(e)||companion.key(e))return
+  if(e.target.id==='vEdit'||e.target.tagName==='SELECT'){
    if(e.key==='Escape')focus('docPage')
    return
   }
@@ -379,11 +388,18 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   }else if(key==='ArrowRight'||key==='PageDown'||(key===' '&&e.target.tagName!=='BUTTON'))jump(pos+1)
   else if(key==='ArrowLeft'||key==='PageUp')jump(pos-1)
   else if(key==='ArrowDown'||key==='ArrowUp'){
-   if(!visuals.move(key==='ArrowDown'?1:-1))return
+   const delta=key==='ArrowDown'?1:-1
+   if(!syntax.move(delta)&&!visuals.move(delta))return
   }
   else if(key==='Home')jump(0)
   else if(key==='End')jump(pages.length-1)
   else if(e.code==='KeyF')screen()
+  else if(e.code==='KeyS'){
+   if($('docSyntaxQuick').hidden){
+    const showCode=$('syntaxCode').hidden
+    $(showCode?'syntaxExample':'syntaxExplain').click()
+   }else $('docSyntaxQuick').click()
+  }
   else if(e.code==='KeyT'&&!$('docTheory').hidden)$('docTheory').click()
   else if(e.code==='KeyG')$('docTerms').click()
   else if(e.code==='KeyA')toggleAnswer()

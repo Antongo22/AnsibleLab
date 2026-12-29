@@ -1,0 +1,12 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    replicas: 1
+  tasks:
+    - block:
+        - ansible.builtin.assert: {that: replicas >= 2}
+        - ansible.builtin.set_fact: {level: normal}
+      rescue:
+        - ansible.builtin.set_fact: {level: warning}
+      always:
+        - ansible.builtin.debug: {var: level}

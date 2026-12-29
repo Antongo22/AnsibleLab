@@ -1,0 +1,10 @@
+---
+- name: Проверка цели
+  hosts: localhost
+  gather_facts: false
+  vars:
+    job: backup
+  tasks:
+    - name: Показать план
+      ansible.builtin.debug:
+        msg: "Задача {{ job }} на {{ inventory_hostname }}"

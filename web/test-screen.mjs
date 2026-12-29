@@ -36,7 +36,7 @@ try{
    const $=id=>document.getElementById(id)
    const failures=[],gaps=new Map(),theory=new Set()
    const check=()=>{
-    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar')){
+    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar,#syntaxDialog[open]')){
      const gap=Math.max(box.scrollWidth-box.clientWidth,box.scrollHeight-box.clientHeight)
      if(gap>1){
       const label=location.hash+' '+(box.id||box.className)
@@ -44,7 +44,23 @@ try{
      }
     }
    }
-   let states=0
+   let states=0,syntaxViews=0
+   function syntax(container,inspect){
+    const [explain,example]=container.querySelectorAll('.syntax-controls .v-choices button')
+    const next=container.querySelector('.syntax-pager button:last-child')
+    const verify=()=>{inspect();syntaxViews++}
+    verify()
+    for(let i=0;!next.disabled&&i<20;i++){next.click();verify()}
+    if(!next.disabled)failures.push(location.hash+' syntax navigation')
+    example.click()
+    verify()
+    for(const option of container.querySelectorAll('.syntax-source option')){
+     option.selected=true
+     option.parentNode.dispatchEvent(new Event('change'))
+     verify()
+    }
+    explain.click()
+   }
    for(let i=0;i<total;i++){
     const inspect=()=>{
      check()
@@ -55,6 +71,15 @@ try{
     }
     if(!location.hash.startsWith('#'+hash+'/')||Number($('docCounter').querySelector('b').textContent)!==i+1)failures.push(location.hash)
     inspect()
+    if($('docSyntaxQuick').hidden){
+     syntax($('docPage'),inspect)
+    }else{
+     $('docSyntaxQuick').click()
+     const panel=$('syntaxDialog')
+     if(!panel.open)failures.push(location.hash+' syntax')
+     syntax(panel,check)
+     panel.querySelector('.modalHead button').click()
+    }
     for(const b of document.querySelectorAll('[data-frame],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
      b.click()
      inspect()
@@ -77,9 +102,9 @@ try{
     if(i+1<total)$('docNext').click()
    }
    if(!$('docNext').disabled||hash==='show'&&theory.size!==15)failures.push('missing pages')
-   return {failures,states,gaps:[...gaps]}
+   return {failures,states,syntaxViews,gaps:[...gaps]}
   },{total:pages.length,hash})
-  console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open')
+  console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views')
   errors.push(...report.failures,...report.gaps)
  }
  await page.goto('https://lab.invalid/#01')
@@ -100,10 +125,20 @@ try{
   }
  }
  console.log('15 lessons, task, theory navigation and hint panels')
- if(dir)for(const route of ['class/1','class/13','show/02/4','show/06/6','show/09/8','show/15/9']){
+ if(dir)for(const route of ['class/1','class/13','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
   await page.goto('https://lab.invalid/#'+route)
   await page.waitForTimeout(100)
   await page.screenshot({path:dir+'/'+route.replaceAll('/','-')+'.png'})
+  if(route.endsWith('/7')){
+   await page.locator('#syntaxExample').click()
+   await page.waitForTimeout(180)
+   await page.screenshot({path:dir+'/'+route.replaceAll('/','-')+'-code.png'})
+  }
+  if(route==='class/13'){
+   await page.keyboard.press('s')
+   await page.screenshot({path:dir+'/quick.png'})
+   await page.keyboard.press('Escape')
+  }
   if(route==='show/06/6'){
    await page.locator('#docTheory').click()
    await page.screenshot({path:dir+'/theory.png'})

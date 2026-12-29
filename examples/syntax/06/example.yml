@@ -1,0 +1,9 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    packages: [curl, git]
+    show_total: true
+  tasks:
+    - ansible.builtin.template:
+        src: list.j2
+        dest: "{{ playbook_dir }}/list.txt"

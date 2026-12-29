@@ -1,0 +1,11 @@
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/cache.env"
+        content: "TTL=60\n"
+      notify: Сообщить об изменении
+  handlers:
+    - name: Сообщить об изменении
+      ansible.builtin.debug:
+        msg: "Срок хранения обновлён"

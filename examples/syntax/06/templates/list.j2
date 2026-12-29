@@ -1,0 +1,6 @@
+{% for pkg in packages %}
+{{ pkg }}
+{% endfor %}
+{% if show_total %}
+count={{ packages | length }}
+{% endif %}

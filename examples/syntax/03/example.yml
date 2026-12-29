@@ -1,0 +1,12 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    zone: west
+  tasks:
+    - ansible.builtin.file:
+        path: "{{ playbook_dir }}/data"
+        state: directory
+    - ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/data/node.env"
+        content: |
+          ZONE={{ zone }}

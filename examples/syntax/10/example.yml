@@ -1,0 +1,8 @@
+- hosts: web
+  gather_facts: false
+  tasks:
+    - ansible.builtin.ping:
+        data: online
+      register: link
+    - ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} → {{ link.ping }}"

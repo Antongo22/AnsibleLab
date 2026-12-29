@@ -1,0 +1,7 @@
+- hosts: web
+  gather_facts: false
+  order: sorted
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - report

@@ -1,0 +1,5 @@
+- name: Настроить хранение копий
+  ansible.builtin.template:
+    src: policy.j2
+    dest: "{{ playbook_dir }}/policy.env"
+    mode: "0640"

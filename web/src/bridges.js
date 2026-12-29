@@ -1,3 +1,4 @@
+import {syntaxFor} from './syntax.js'
 import {slide,table} from './slide.js'
 import {foundationTopics} from './foundation-bridges.js'
 const topics={
@@ -211,7 +212,7 @@ export function bridges(id){
  const [title,lead,a,b,c,detail,action,first,second,third,question,answer]=topics[id]
  const [context,tip]=practice[id]
  return [
-  slide(title,lead,table(['Запись','Как читать'],a,b,c),detail,...quiz[id]),
+  slide(title,lead,syntaxFor(id,[a,b,c]),detail,...quiz[id]),
   slide(action,context,table(['Этап','Что сделать'],['1',first],['2',second],['3',third]),
    tip,question,answer)
  ]

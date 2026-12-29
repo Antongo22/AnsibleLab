@@ -1,4 +1,5 @@
 """Acceptance checks use disposable work, progress, ports and Compose services."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--syntax", action="store_true", help="Also test the syntax examples (requires Node.js)")
+    parser.add_argument("--syntax-only", action="store_true", help="Only test the syntax examples")
+    args = parser.parse_args()
     if not (ROOT / ".venv/bin/ansible-playbook").exists():
         raise SystemExit("Сначала запусти ./lab doctor")
     with tempfile.TemporaryDirectory(prefix="lab-course-") as directory:
@@ -37,6 +42,11 @@ def main():
             raise SystemExit("Для тестов нужен отдельный проект Docker Compose.")
         try:
             run("./lab", "up", check=True)
+            if args.syntax or args.syntax_only:
+                from test_syntax import verify_syntax
+                verify_syntax(path, env)
+            if args.syntax_only:
+                return
             for n in range(1, 16):
                 reject(n)
             # Correct-looking results with errors that a text-only comparison would miss.

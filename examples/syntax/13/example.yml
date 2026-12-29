@@ -1,0 +1,13 @@
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.uri:
+        url: http://127.0.0.1:18763/status.txt
+        use_proxy: false
+        return_content: true
+      register: page
+      until: page.status == 200 and
+             (page.content | trim) == 'ready'
+      retries: 2
+      delay: 1
+    - debug: {msg: "{{ page.content | trim }}"}

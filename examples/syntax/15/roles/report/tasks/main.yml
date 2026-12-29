@@ -1,0 +1,6 @@
+- ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}
+      В партии {{ ansible_play_batch | length }}
+- ansible.builtin.assert:
+    that: ansible_play_batch | length == 1

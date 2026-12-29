@@ -38,6 +38,34 @@ const ids=['start','install','project','yaml','config','inventory','adhoc','01',
 const seen=new Map()
 const kinds={walk:0,scene:0,fix:0,site:0,preview:0,model:0,progress:0,experiment:0}
 
+function checkSyntax(v){
+ assert.equal($('docSyntaxQuick').hidden,true)
+ const actual=[]
+ const next=d.querySelector('#docPage .syntax-pager button:last-child')
+ for(let i=0;i<20;i++){
+  const rows=all('#syntaxTable tbody tr')
+  assert.ok(rows.length>0&&rows.length<=4)
+  for(const tr of rows)actual.push(Array.from(tr.cells,td=>td.textContent))
+  if(next.disabled)break
+  press('ArrowDown')
+ }
+ assert.deepEqual(actual,v.groups.flatMap(group=>group.rows),route())
+ const last=text('syntaxTable')
+ press('s','KeyS')
+ assert.ok($('syntaxTable').hidden&&!$('syntaxCode').hidden)
+ assert.equal(text('slideTitle'),v.title)
+ const commands=all('#docPage .syntax-commands pre').map(pre=>pre.textContent)
+ assert.deepEqual(commands,[v.prepare,v.commands,v.out].filter(Boolean))
+ for(const [i,src] of Object.values(v.files||{}).entries()){
+  if(i)press('ArrowDown')
+  assert.equal(d.querySelector('#docPage .syntax-source pre').textContent,src)
+ }
+ press('s','KeyS')
+ assert.ok(!$('syntaxTable').hidden&&$('syntaxCode').hidden)
+ assert.equal(text('syntaxTable'),last)
+ for(let i=0;i<20&&!d.querySelector('#docPage .syntax-pager button').disabled;i++)press('ArrowUp')
+}
+
 function checkFrames(){
  const scene=!!d.querySelector('.v-picture')
  kinds[scene?'scene':'walk']++
@@ -156,6 +184,7 @@ try{
  await delay(50)
  assert.ok(shown())
  assert.equal(full.length,218)
+ assert.equal(full.filter(p=>p.visual.type==='syntax').length,30)
  assert.deepEqual(chapters.map(c=>c.id),ids)
  assert.equal(counter(),num(1+full.findIndex(p=>address(p)==='10/2'))+' / '+full.length)
  assert.ok(!$('docTheory').hidden)
@@ -212,6 +241,8 @@ try{
   assert.ok(!$('docAnswer').hidden&&text('docAnswer').length>18)
   press('a','KeyA')
   assert.ok($('docAnswer').hidden)
+  if(key==='7')checkSyntax(full[i-1].visual)
+  else assert.ok(!$('docSyntaxQuick').hidden)
   checkWidget()
   assert.equal(route(),hash)
   press('ArrowRight')
@@ -249,7 +280,7 @@ try{
  assert.equal(route(),'#show/05/3')
  assert.ok(shown()&&!$('docNotes').hidden)
  $('docClose').click()
- for(const [id,key] of [['docExample',4],['docMistake',5]]){
+ for(const [id,key] of [['docExample',4],['docMistake',5],['docSyntax',7]]){
   $(id).click()
   assert.equal(route(),'#docs/05/'+key)
   assert.equal(text('slideTitle'),seen.get('#show/05/'+key))
@@ -293,6 +324,18 @@ try{
   assert.ok(seen.has('#show/'+address(slide)))
   assert.ok($('docDeep'))
   if(i===13){
+   const lines=d.querySelector('.v-walk').innerHTML
+   press('s','KeyS')
+   assert.ok($('syntaxDialog').open)
+   const tokens=text('quickSyntaxTable')
+   press('ArrowRight')
+   assert.notEqual(text('quickSyntaxTable'),tokens)
+   $('quickSyntaxExample').click()
+   assert.match(text('quickSyntaxCode'),/job: backup/)
+   press('Escape')
+   assert.ok(!$('syntaxDialog').open&&shown())
+   assert.equal(route(),'#class/13')
+   assert.equal(d.querySelector('.v-walk').innerHTML,lines)
    press('g','KeyG')
    assert.ok($('docDictionary').open)
    assert.equal(all('#termList dt').length,terms.length)

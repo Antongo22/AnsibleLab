@@ -3,8 +3,9 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --loader:.md=text --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node test.mjs && node test-docs.mjs",
-    "test:screen": "node test-screen.mjs"
+    "test": "node syntax-material.mjs --check && node test.mjs && node test-docs.mjs",
+    "test:screen": "node test-screen.mjs",
+    "syntax": "node syntax-material.mjs --write"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

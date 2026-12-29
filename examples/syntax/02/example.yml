@@ -1,0 +1,8 @@
+- hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Сохранить результат проверки
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/health.txt"
+        content: "api ready\n"
+        mode: "0640"

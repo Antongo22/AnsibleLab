@@ -1,4 +1,5 @@
 // Offline component test. Uses local files with an in-memory data source only.
+import {full} from './src/deck.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -58,7 +59,17 @@ try {
   assert.ok(steps>=3&&steps<=5)
   assert.deepEqual(Array.from(d.querySelectorAll('#reading > h2'),h=>h.textContent),['Входные данные','Что нужно сделать','Ожидаемый результат'])
   assert.ok(d.querySelector('.self-check')&&!$('answer'))
-  assert.ok($('docExample')&&$('docMistake'))
+  assert.ok($('docExample')&&$('docMistake')&&$('docSyntax'))
+  const id=String(i+1).padStart(2,'0')
+  const syntax=full.find(p=>p.id===id&&p.key===7).visual
+  const draft=$('editor').textContent
+  $('docSyntax').click()
+  assert.equal(w.location.hash,'#docs/'+id+'/7')
+  $('syntaxExample').click()
+  assert.equal(d.querySelector('#docPage .syntax-source pre').textContent,syntax.files['example.yml'])
+  $('docClose').click()
+  assert.equal($('editor').textContent,draft)
+  assert.equal(solutions.length,i)
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
@@ -69,7 +80,10 @@ try {
   assert.ok($('reading').textContent.length>500)
   assert.ok(!$('answer')&&!$('opt-answer'))
   const editor=$('editor').textContent
-  const id=String(i+1).padStart(2,'0')
+  const panel=Array.from(d.querySelectorAll('.read-part')).find(p=>p.querySelector('h2').textContent==='Разбор синтаксиса')
+  assert.ok(panel,id)
+  const rows=Array.from(panel.querySelectorAll('tbody tr'),tr=>Array.from(tr.cells,td=>td.textContent))
+  assert.deepEqual(rows,syntax.groups.flatMap(group=>group.rows),id)
   $('tabs').children[2].click()
   assert.equal(solutions.length,i)
   assert.ok(!$('modal').open&&!$('opt-answer'))

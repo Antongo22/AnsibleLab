@@ -1,0 +1,9 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    level: debug
+  tasks:
+    - ansible.builtin.lineinfile:
+        path: "{{ playbook_dir }}/log.env"
+        regexp: '^LEVEL='
+        line: "LEVEL={{ level }}"

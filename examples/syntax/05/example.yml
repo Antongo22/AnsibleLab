@@ -1,0 +1,11 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    disks:
+      - {name: data, size: 40, mounted: true}
+      - {name: logs, size: 12, mounted: false}
+  tasks:
+    - ansible.builtin.debug:
+        msg: "{{ item.name }} {{ item.size | string }} GB"
+      loop: "{{ disks }}"
+      when: item.mounted

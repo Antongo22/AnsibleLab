@@ -172,6 +172,7 @@ function renderReading(){
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(chapter.intro)}</p>
     <div class="lesson-links">
+     <button id="docSyntax" class="secondary">${icon(Code2,16)}Разбор синтаксиса</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
     </div>
@@ -180,6 +181,7 @@ function renderReading(){
     <h2>Ожидаемый результат</h2>${md.render(chapter.expected)}
     <details class="self-check"><summary>Проверь себя</summary>${md.render(chapter.check)}</details>`)
   $('reading').querySelector('.assignment ol')?.classList.add('steps')
+  click('docSyntax',()=>docs.example(n,7))
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
  }else if(tab===1){
