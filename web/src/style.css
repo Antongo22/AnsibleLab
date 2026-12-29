@@ -220,3 +220,21 @@ nav{flex:1;min-height:0}
 .scoreRow span{font:12px var(--mono);color:var(--muted)}
 .scoreFoot{border-top:1px solid var(--line);padding-top:12px;text-align:center}
 @media(max-width:570px){.scoreGrid,.student{grid-template-columns:1fr}.scoreTop b{font-size:25px}}
+.read-index,.part-nav{display:flex;align-items:center;gap:12px}
+.read-index{font-size:.87em;color:var(--ink);font-weight:550;white-space:nowrap;position:sticky;top:-23px;z-index:1;background:var(--paper);padding:8px 0;border-bottom:1px solid var(--border)}
+.read-index select,.part-nav select{color:var(--fg);font:inherit;min-width:0;flex:1;background:var(--hover);border:1px solid var(--border);padding:.6em;border-radius:8px}
+.read-part,.self-check{margin-top:22px}
+.reading :is(th,td){overflow-wrap:anywhere}
+.reading table{display:block;max-width:100%;overflow-x:auto}
+.reading .assignment li p{margin-bottom:6px}
+.reading blockquote{margin:1em 0;border-left:3px solid var(--blue);padding:4px 12px}
+.self-check summary{cursor:pointer;color:var(--blue);font-weight:620;margin-bottom:.75em}
+#docTheory{padding:9px}
+#docCompanion{max-width:min(94vw,960px);width:100%;font-size:clamp(16px,1.48vw,25px)}
+#docCompanion h2{font-size:1.07em}
+#docCompanion .reading{font-size:inherit;max-height:calc(90dvh - 156px);padding:10px 24px 24px;line-height:1.55;overscroll-behavior:contain}
+#docCompanion .reading pre{padding-right:14px}
+.part-nav{padding:12px 20px}
+.part-nav button{padding:9px;color:var(--blue);background:var(--light)}
+@media(max-width:1300px){#docs:not(.paced) .d-shortcuts{display:none}}
+@media(max-width:840px){#docTheory span{display:none}#docTheory{padding-inline:3px}.read-index{top:-18px}}

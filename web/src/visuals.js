@@ -10,6 +10,11 @@ export function setupVisuals({icon,esc,formatCode,progress}){
  const pane=(title,body)=>`<div class="v-pane"><div class="v-caption">${title}${reset}</div>${body}</div>`
  function html(v){
   switch(v.type){
+   case 'experiment':return pane('Модель · '+esc(v.label),`<div class="v-body">
+     ${choice('input',v.values.map((value,i)=>[String(i),value||'Без значения']))}
+     ${v.editable?`<input id="vEdit" aria-label="${esc(v.label)}" placeholder="Введи своё значение" maxlength="42" autocomplete="off">`:''}
+     <div aria-live="polite"><div class="v-example"><small>Результат</small><pre id="vResult"></pre></div>
+     <div id="vStatus"></div></div></div>`)
    case 'scene': return '<div class="v-picture"></div>'
    case 'walk':return `<div class="d-code v-walk"><div class="d-caption">${esc(v.name)}
     <button class="d-compact" id="docCopy" title="Скопировать пример" aria-label="Скопировать пример">${icon(Copy,17)}</button></div>
@@ -27,12 +32,12 @@ export function setupVisuals({icon,esc,formatCode,progress}){
      <div id="vStatus" aria-live="polite"></div>
     </div>`)
    case 'preview':return pane('Модель · debug',`<div class="v-body">
-    <div class="v-pair"><span>Значение room</span>${choice('room',[['204','204'],['305','305']])}</div>
-    ${choice('syntax',[['var','Подстановка'],['number','Число'],['word','Текст']])}
+    <div class="v-pair"><span>Значение release</span>${choice('release',[['v1','v1'],['v2','v2']])}</div>
+    ${choice('syntax',[['var','Подстановка'],['number','Постоянная'],['word','Текст']])}
     <div class="v-example" aria-live="polite"><small>Задача</small><pre id="vSource"></pre><small>Сообщение в журнале</small><pre id="vOutput"></pre></div>
     </div>`)
-   case 'site':return pane('Сайт колледжа · модель',`<div class="v-body">
-     <div class="v-windows">${['blue','green'].map(name=>`<div class="v-window"><div><i></i><i></i><i></i><strong>${name}</strong></div><small>Сегодня · 10:00</small><b>Информатика</b><span id="v-${name}"></span></div>`).join('')}</div>
+   case 'site':return pane('Модель · две копии сайта',`<div class="v-body">
+     <div class="v-windows">${['blue','green'].map(name=>`<div class="v-window"><div><i></i><i></i><i></i><strong>${name}</strong></div><small>Ответ сайта</small><b>Сборка</b><span id="v-${name}"></span></div>`).join('')}</div>
      <div id="vStatus" aria-live="polite"></div>
      <button id="vPublish" class="primary"></button>
     </div>`)
@@ -52,6 +57,23 @@ export function setupVisuals({icon,esc,formatCode,progress}){
   const items=attr=>Array.from(area.querySelectorAll('[data-'+attr+']'))
   const mark=(attr,k)=>items(attr).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(k)))
   const set=(id,value)=>$(id).textContent=value
+  if(v.type==='experiment'){
+   const field=$('vEdit')
+   function paint(value){
+    mark('input',v.values.indexOf(value))
+    const [result,reason]=v.run(value)
+    set('vResult',result)
+    set('vStatus',reason)
+   }
+   if(field)field.oninput=()=>paint(field.value.trim())
+   for(const b of items('input'))b.onclick=()=>{
+    const value=v.values[b.dataset.input]
+    if(field)field.value=value
+    paint(value)
+   }
+   $('vReset').onclick=()=>items('input')[0].click()
+   $('vReset').click()
+  }
   if(v.type==='walk'||v.type==='scene'){
    const drawing=v.type==='scene',steps=drawing?v.frames:v.steps
    let i=0
@@ -82,16 +104,16 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    paint(0)
   }
   if(v.type==='preview'){
-   let room,syntax
+   let release,syntax
    function paint(){
-    mark('room',room);mark('syntax',syntax)
-    const value={var:'{{ room }}',number:'204',word:'room'}[syntax]
-    set('vSource','msg: "Кабинет '+value+'"')
-    set('vOutput','Кабинет '+(syntax==='var'?room:value))
+    mark('release',release);mark('syntax',syntax)
+    const value={var:'{{ release }}',number:'v1',word:'release'}[syntax]
+    set('vSource','msg: "Версия '+value+'"')
+    set('vOutput','Версия '+(syntax==='var'?release:value))
    }
-   for(const el of items('room'))el.onclick=()=>{room=el.dataset.room;paint()}
+   for(const el of items('release'))el.onclick=()=>{release=el.dataset.release;paint()}
    for(const el of items('syntax'))el.onclick=()=>{syntax=el.dataset.syntax;paint()}
-   $('vReset').onclick=()=>{room='204';syntax='var';paint()}
+   $('vReset').onclick=()=>{release='v1';syntax='var';paint()}
    $('vReset').click()
   }
   if(v.type==='model'){
@@ -116,9 +138,9 @@ export function setupVisuals({icon,esc,formatCode,progress}){
   if(v.type==='site'){
    let i
    function paint(){
-    set('v-blue','Кабинет '+(i===0?204:305))
-    set('v-green','Кабинет '+(i<2?204:305))
-    set('vStatus',['Пару перенесли в 305. Пока оба сервера показывают старый кабинет.','У двух студентов разные ответы. На green ещё старая страница.','Оба сервера показывают кабинет 305. Теперь сравним, как это автоматизировать.'][i])
+    set('v-blue','Версия '+(i===0?'v1':'v2'))
+    set('v-green','Версия '+(i<2?'v1':'v2'))
+    set('vStatus',['Готова версия v2. Оба сервера пока отвечают старой версией.','Повторный запрос может попасть на green и вернуть старую страницу.','Проверили оба адреса. Теперь каждый сервер отвечает версией v2.'][i])
     set('vPublish',['Обновить только blue','Обновить и green','Сначала'][i])
    }
    $('vPublish').onclick=()=>{i=(i+1)%3;paint()}

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 from ansible.plugins.callback import CallbackBase
+from ansible.playbook.handler import Handler
 
 
 class CallbackModule(CallbackBase):
@@ -22,7 +23,8 @@ class CallbackModule(CallbackBase):
         event = dict(host=result._host.get_name(), module=module,
                      changed=bool(data.get("changed")), loop=bool(task.loop),
                      role=bool(task._role), registered=bool(task.register),
-                     condition=bool(task.when))
+                     condition=bool(task.when), until=bool(task.until),
+                     handler=isinstance(task, Handler))
         if module == "debug" and not task.no_log:
             event["msg"] = str(data.get("msg", ""))
         self.events.append(event)

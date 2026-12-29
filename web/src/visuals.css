@@ -121,3 +121,38 @@
  .d-nav{gap:2px}
  .d-foot{padding-inline:6px;gap:2px}
 }
+
+#vEdit{border:1px solid var(--border);font:inherit;border-radius:8px;color:var(--fg);background:var(--paper);padding:.53em .75em;width:100%}
+#vResult{color:#8ce4bf;margin-bottom:0}
+.v-example+#vStatus{margin-top:.75em}
+#docTheory{padding:10px 12px}
+#docSteps button{padding-inline:9px}
+@media(min-width:950px) and (max-height:780px){
+ #docs.presenting{--headsize:47px;--gutter:2.6vw}
+ .presenting .d-top{min-height:44px;padding-block:4px}
+ .presenting .d-foot{min-height:50px}
+ .presenting .d-slide{padding-block:1.1dvh;gap:3cqw}
+ .presenting .d-quiz{padding-block:1.15dvh;gap:1dvh}
+ .presenting .d-quiz>div{font-size:18px}
+ .presenting #docAnswer{font-size:17px;line-height:1.32}
+ .presenting #docNotes{padding-block:1.1dvh;margin-bottom:1.15dvh}
+ .presenting #docNotes p{font-size:16px;line-height:1.33;margin-top:3px}
+ .presenting #docPage{--v-size:16.5px;--v-gap:10px}
+ .presenting .d-copy p{font-size:19px;line-height:1.42}
+ .presenting #slideTitle{font-size:36px;margin-block:.4em}
+ .presenting .d-copy:has(.v-stage) #slideTitle{font-size:32px}
+ .presenting .d-copy:has(.v-stage) p{font-size:17px}
+ .presenting .v-picture svg{max-height:44dvh}
+ .presenting .v-stage{margin-top:10px;padding-top:10px}
+ .presenting .v-text{margin-top:8px;line-height:1.32}
+ .presenting .d-code.v-walk pre{font-size:16px;line-height:1.4;padding-block:.55em}
+ .presenting .d-code pre{font-size:16px;line-height:1.4}
+ .presenting .d-caption{padding-block:4px}
+ .presenting .v-body{padding:.87em}
+ .presenting .v-caption{padding-block:.42em}
+ .presenting .v-window small{margin-top:.7em}
+ .presenting .d-table table{font-size:17px}
+ .presenting .d-table td,.presenting .d-table th{padding-block:8px}
+ .presenting .d-flow b{font-size:20px}
+ .presenting .d-flow small{font-size:16px}
+}

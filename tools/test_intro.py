@@ -33,13 +33,14 @@ class TestIntro(unittest.TestCase):
     def play(self, *args, **kwargs):
         return self.cmd("ansible-playbook", *args, **kwargs)
 
-    def test_announcement(self):
-        self.assertIn("Кабинет 204", self.play("screen.yml"))
-        self.assertIn("Кабинет 305", self.play("screen.yml", "-e", "room=305"))
+    def test_release(self):
+        self.assertIn("Версия v1", self.play("screen.yml"))
+        self.assertIn("Версия v2", self.play("screen.yml", "-e", "release=v2"))
+        self.assertIn("Версия v1", self.play("screen.yml"))
         self.assertIn("changed=1", self.play("notice.yml"))
         self.assertIn("changed=0", self.play("notice.yml"))
         notice = self.directory / "notice.txt"
-        self.assertEqual(notice.read_text(), "Кабинет 204\nНачало в 10\n")
+        self.assertEqual(notice.read_text(), "service=api\nrelease=v1\n")
         self.assertEqual(notice.stat().st_mode & 0o777, 0o644)
 
     def test_inventory(self):

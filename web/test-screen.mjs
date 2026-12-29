@@ -1,0 +1,114 @@
+// Test the shipped bundle in a fresh, offline browser with only synthetic student data.
+import assert from 'node:assert/strict'
+import {readFileSync as read, readdirSync, mkdirSync} from 'node:fs'
+import {chromium} from 'playwright-core'
+import {full,lessonPlan} from './src/deck.js'
+
+const browser=await chromium.launch()
+const errors=[]
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'})
+ page.on('pageerror',e=>errors.push(String(e)))
+ await page.route('**/*',route=>{
+  const request=route.request(),{pathname,origin}=new URL(request.url())
+  if(origin!=='https://lab.invalid')return route.abort()
+  if(pathname==='/api/state')return route.fulfill({json:{hosts:{},passed:[]}})
+  if(pathname==='/api/lesson'){
+   const {lesson}=request.postDataJSON()
+   assert.match(lesson,/^\d\d$/)
+   const base='../starters/'+lesson+'/'
+   const files=Object.fromEntries(readdirSync(base,{recursive:true}).sort()
+    .filter(name=>/\.(j2|yml)$/.test(name)).map(name=>[name,read(base+name,'utf8')]))
+   return route.fulfill({json:{text:read('../lessons/'+lesson+'.md','utf8'),files,original:files,hasSolution:true,outputs:{},revision:'a'}})
+  }
+  if(pathname==='/')return route.fulfill({path:'index.html'})
+  if(/^\/[\w.-]+\.(js|css|woff2|svg)$/.test(pathname))return route.fulfill({path:'dist'+pathname})
+  errors.push('Unexpected request '+pathname)
+  return route.abort()
+ })
+ const dir=process.env.SCREEN_DIR
+ if(dir)mkdirSync(dir,{recursive:true})
+ for(const [hash,pages] of [['show',full],['class',lessonPlan]]){
+  await page.goto('https://lab.invalid/#'+hash)
+  await page.locator('#slideTitle').waitFor({timeout:5000})
+  await page.evaluate(()=>document.fonts.ready)
+  const report=await page.evaluate(({total,hash})=>{
+   const $=id=>document.getElementById(id)
+   const failures=[],gaps=new Map(),theory=new Set()
+   const check=()=>{
+    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar')){
+     const gap=Math.max(box.scrollWidth-box.clientWidth,box.scrollHeight-box.clientHeight)
+     if(gap>1){
+      const label=location.hash+' '+(box.id||box.className)
+      gaps.set(label,Math.max(gap,gaps.get(label)||0))
+     }
+    }
+   }
+   let states=0
+   for(let i=0;i<total;i++){
+    const inspect=()=>{
+     check()
+     $('docReveal').click()
+     check()
+     $('docReveal').click()
+     states++
+    }
+    if(!location.hash.startsWith('#'+hash+'/')||Number($('docCounter').querySelector('b').textContent)!==i+1)failures.push(location.hash)
+    inspect()
+    for(const b of document.querySelectorAll('[data-frame],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
+     b.click()
+     inspect()
+     if(b.id==='vPublish'){b.click();inspect()}
+    }
+    const topic=location.hash.split('/')[1]
+    if(hash==='show'&&/^\d\d$/.test(topic)&&!theory.has(topic)){
+     $('docTheory').click()
+     const panel=$('docCompanion')
+     if(!panel.open)failures.push(topic+' missing theory')
+     for(const option of panel.querySelectorAll('option')){
+      option.selected=true
+      option.parentNode.dispatchEvent(new Event('change'))
+      const body=panel.querySelector('.reading')
+      if(body.textContent.trim().length<15||body.scrollWidth>body.clientWidth+2||panel.scrollWidth>panel.clientWidth+2)failures.push(topic+' '+option.label)
+     }
+     theory.add(topic)
+     panel.querySelector('button').click()
+    }
+    if(i+1<total)$('docNext').click()
+   }
+   if(!$('docNext').disabled||hash==='show'&&theory.size!==15)failures.push('missing pages')
+   return {failures,states,gaps:[...gaps]}
+  },{total:pages.length,hash})
+  console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open')
+  errors.push(...report.failures,...report.gaps)
+ }
+ await page.goto('https://lab.invalid/#01')
+ for(let n=1;n<=15;n++){
+  const id=String(n).padStart(2,'0')
+  await page.locator('button.lesson').nth(n-1).click()
+  await page.getByText('Урок '+id,{exact:true}).first().waitFor({timeout:3000})
+  const reading=page.locator('#reading')
+  for(let tab=0;tab<3;tab++){
+   await page.locator('#tabs button').nth(tab).click()
+   if(tab===0)await page.locator('.self-check summary').click()
+   if(tab===1){
+    await page.selectOption('#readSection',{index:2})
+    assert.ok(await reading.evaluate(box=>box.scrollTop>0),id)
+   }
+   if(await reading.evaluate(box=>box.scrollWidth>box.clientWidth+1))errors.push(id+' tab '+tab)
+   if(dir&&n===1)await page.screenshot({path:dir+'/lesson-'+tab+'.png'})
+  }
+ }
+ console.log('15 lessons, task, theory navigation and hint panels')
+ if(dir)for(const route of ['class/1','class/13','show/02/4','show/06/6','show/09/8','show/15/9']){
+  await page.goto('https://lab.invalid/#'+route)
+  await page.waitForTimeout(100)
+  await page.screenshot({path:dir+'/'+route.replaceAll('/','-')+'.png'})
+  if(route==='show/06/6'){
+   await page.locator('#docTheory').click()
+   await page.screenshot({path:dir+'/theory.png'})
+   await page.keyboard.press('Escape')
+  }
+ }
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}

@@ -1,9 +1,10 @@
 - hosts: localhost
   gather_facts: false
   tasks:
-    - ansible.builtin.copy:
+    - name: Записать версию сервиса
+      ansible.builtin.copy:
         dest: "{{ playbook_dir }}/notice.txt"
         content: |
-          Кабинет 204
-          Начало в 10
+          service=api
+          release=v1
         mode: "0644"

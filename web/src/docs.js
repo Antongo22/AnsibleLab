@@ -1,3 +1,4 @@
+import {setupCompanion} from './companion.js'
 import './docs.css'
 import {locationLabel} from './syllabus.js'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
@@ -10,7 +11,7 @@ import {BookA,Clock3,Presentation,BookOpenText,Maximize,Minimize,PanelLeft,Arrow
 const symbols={laptop:Laptop,server:Server,list:ListTree,code:Code2,file:FileText,terminal:SquareTerminal,check:CircleCheck,network:Network,bell:Bell,user:User,lock:Lock,play:Play}
 const num=i=>String(i).padStart(2,'0')
 
-export function setupDocs({icon,esc,openLesson,current,progress,results}){
+export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  const $=id=>document.getElementById(id)
  const root=$('docs'),open=$('openDocs')
  const button=(id,svg,label,cls='')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(svg,18)}<span>${label}</span></button>`
@@ -49,6 +50,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
+     ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <span id="docStepKeys"><kbd>↑</kbd><kbd>↓</kbd> Шаги</span> <kbd>A</kbd> Ответ <span id="docFullKeys"><kbd>F</kbd> Весь экран</span></div>
@@ -66,6 +68,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    <div id="termList"></div>
   </dialog>`
 
+ const companion=setupCompanion({root,icon,esc,md})
+ $('docTheory').onclick=()=>companion.open(entry().lesson)
  const normalize=text=>text.toLowerCase().replaceAll('ё','е')
  const dictionary=terms.map(([name,definition,keys])=>({
   keys:keys.map(normalize),text:normalize([name,definition,...keys].join(' ')),
@@ -199,6 +203,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   $('docPrev').disabled=pos===0
   $('docNext').disabled=pos===pages.length-1
   $('docLine').style.width=(pos+1)/pages.length*100+'%'
+  $('docTheory').hidden=paced()||!/^\d+$/.test(item.id)
   const lesson=practiceNumber()
   const label=lesson?'К практике '+num(lesson):'Итоги курса'
   $('docPractice').querySelector('span').textContent=label
@@ -246,6 +251,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  function hide(){
   if(root.hidden)return
+  companion.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
   root.hidden=true
@@ -353,6 +359,11 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(companion.key(e))return
+  if(e.target.id==='vEdit'){
+   if(e.key==='Escape')focus('docPage')
+   return
+  }
   const key=e.key
   if($('docDictionary').open){
    if(key==='Escape'){
@@ -373,6 +384,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   else if(key==='Home')jump(0)
   else if(key==='End')jump(pages.length-1)
   else if(e.code==='KeyF')screen()
+  else if(e.code==='KeyT'&&!$('docTheory').hidden)$('docTheory').click()
   else if(e.code==='KeyG')$('docTerms').click()
   else if(e.code==='KeyA')toggleAnswer()
   else if(e.code==='KeyN'&&show)$('docToggleNotes').click()

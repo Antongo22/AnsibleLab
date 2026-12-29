@@ -54,13 +54,18 @@ try {
   d.querySelectorAll('button.lesson')[i].click()
   await delay(10)
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
-  assert.equal(d.querySelectorAll('.steps li').length,3)
+  const steps=d.querySelectorAll('.steps > li').length
+  assert.ok(steps>=3&&steps<=5)
+  assert.deepEqual(Array.from(d.querySelectorAll('#reading > h2'),h=>h.textContent),['Входные данные','Что нужно сделать','Ожидаемый результат'])
+  assert.ok(d.querySelector('.self-check')&&!$('answer'))
   assert.ok($('docExample')&&$('docMistake'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
   }
   $('tabs').children[1].click()
+  assert.ok($('readSection').options.length>=4)
+  assert.equal($('readSection').options.length,d.querySelectorAll('.read-part').length)
   assert.ok($('reading').textContent.length>500)
   assert.ok(!$('answer')&&!$('opt-answer'))
   const editor=$('editor').textContent

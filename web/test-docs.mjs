@@ -1,3 +1,5 @@
+import {full,lessonPlan,chapters,address} from './src/deck.js'
+import {terms} from './src/terms.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {JSDOM} from 'jsdom'
@@ -32,9 +34,9 @@ const text=id=>$(id).textContent
 const num=n=>String(n).padStart(2,'0')
 const route=()=>w.location.hash
 const choose=selector=>d.querySelector(selector).click()
-const ids=['start','install','project','config','inventory','adhoc','yaml','01','02','check','03','04','05','06','07','08','09','galaxy','keys','ssh','10','11','priority','12','vault','secrets','13','14','environments','15','home']
+const ids=['start','install','project','yaml','config','inventory','adhoc','01','02','check','03','04','05','06','07','08','09','galaxy','keys','ssh','10','11','priority','12','vault','secrets','13','14','environments','15','home']
 const seen=new Map()
-const kinds={walk:0,scene:0,fix:0,site:0,preview:0,model:0,progress:0}
+const kinds={walk:0,scene:0,fix:0,site:0,preview:0,model:0,progress:0,experiment:0}
 
 function checkFrames(){
  const scene=!!d.querySelector('.v-picture')
@@ -82,28 +84,46 @@ function checkWidget(){
   assert.notEqual(d.querySelector('.v-wrong pre').textContent,d.querySelector('.v-right pre').textContent)
   assert.ok(d.querySelector('.v-outcome').textContent.trim().length>0)
  }
+ if($('vResult')){
+  kinds.experiment++
+  const states=new Set()
+  for(const b of all('[data-input]')){
+   b.click()
+   assert.equal(b.getAttribute('aria-pressed'),'true')
+   states.add(text('vResult')+text('vStatus'))
+  }
+  assert.ok(states.size>=2,route())
+  if($('vEdit')){
+   $('vEdit').value='<i>v3</i>'
+   $('vEdit').dispatchEvent(new w.Event('input'))
+   assert.ok(!$('vResult').querySelector('i'))
+   assert.ok(text('vResult').includes('<i>v3</i>')||text('vResult').includes('цифры'))
+  }
+  $('vReset').click()
+  assert.equal(all('[data-input]')[0].getAttribute('aria-pressed'),'true')
+ }
  if($('vPublish')){
   kinds.site++
-  assert.match(text('v-blue'),/204/)
+  assert.match(text('v-blue'),/v1/)
   $('vPublish').click()
-  assert.match(text('v-blue'),/305/)
-  assert.match(text('v-green'),/204/)
+  assert.match(text('v-blue'),/v2/)
+  assert.match(text('v-green'),/v1/)
   $('vPublish').click()
   assert.equal(text('v-blue'),text('v-green'))
   $('vReset').click()
-  assert.match(text('v-blue'),/204/)
+  assert.match(text('v-blue'),/v1/)
  }
  if($('vOutput')){
   kinds.preview++
-  choose('[data-room="305"]')
-  assert.match(text('vSource'),/{{ room }}/)
-  assert.equal(text('vOutput'),'Кабинет 305')
+  choose('[data-release="v2"]')
+  assert.match(text('vSource'),/{{ release }}/)
+  assert.equal(text('vOutput'),'Версия v2')
   choose('[data-syntax="number"]')
-  assert.equal(text('vOutput'),'Кабинет 204')
+  assert.equal(text('vOutput'),'Версия v1')
   choose('[data-syntax="word"]')
-  assert.equal(text('vOutput'),'Кабинет room')
+  assert.equal(text('vOutput'),'Версия release')
   $('vReset').click()
-  assert.equal(text('vOutput'),'Кабинет 204')
+  assert.equal(text('vOutput'),'Версия v1')
  }
  if($('vPlan')){
   kinds.model++
@@ -135,7 +155,21 @@ try{
  w.eval(read('dist/app.js'))
  await delay(50)
  assert.ok(shown())
- assert.equal(counter(),'95 / 144')
+ assert.equal(full.length,218)
+ assert.deepEqual(chapters.map(c=>c.id),ids)
+ assert.equal(counter(),num(1+full.findIndex(p=>address(p)==='10/2'))+' / '+full.length)
+ assert.ok(!$('docTheory').hidden)
+ press('t','KeyT')
+ assert.ok($('docCompanion').open)
+ const detail=d.querySelector('#docCompanion .reading')
+ const first=detail.textContent
+ press('ArrowRight')
+ assert.notEqual(detail.textContent,first)
+ press('ArrowLeft')
+ assert.equal(detail.textContent,first)
+ press('Escape')
+ assert.ok(!$('docCompanion').open)
+ assert.equal(route(),'#show/10/2')
  assert.equal($('docNotes').hidden,false)
  assert.equal($('docAnswer').hidden,true)
  press('n','KeyN')
@@ -147,15 +181,16 @@ try{
  assert.equal(route(),'#docs/10/2')
  assert.deepEqual(all('#docTopics button').map(b=>b.dataset.topic),ids)
  topic('start').click()
- assert.equal(counter(),'01 / 144')
+ assert.equal(counter(),'01 / 218')
  assert.ok($('docPrev').disabled)
  $('docPresent').click()
- for(let i=1;i<=144;i++){
+ for(let i=1;i<=218;i++){
   const hash=route()
   assert.ok(shown())
-  assert.match(hash,/^#show\/[a-z0-9]+\/[1-6]$/)
+  assert.match(hash,/^#show\/[a-z0-9]+\/[1-9]$/)
   const [,id,key]=hash.split('/')
-  assert.equal(counter(),num(i)+' / 144')
+  assert.equal(hash,'#show/'+address(full[i-1]))
+  assert.equal(counter(),num(i)+' / 218')
   assert.equal(topic(id).getAttribute('aria-current'),'page',hash)
   assert.equal(step(key).getAttribute('aria-current'),'step',hash)
   if(hash==='#show/01/4'||hash==='#show/02/4'){
@@ -181,16 +216,16 @@ try{
   assert.equal(route(),hash)
   press('ArrowRight')
  }
- assert.equal(new Set(seen.values()).size,144)
- assert.deepEqual(kinds,{walk:20,scene:6,fix:19,site:1,preview:1,model:1,progress:1})
+ assert.equal(new Set(seen.values()).size,218)
+ assert.deepEqual(kinds,{walk:20,scene:6,fix:19,site:1,preview:1,model:1,progress:1,experiment:14})
  for(const id of ids)for(let k=1;k<=(/^\d+$/.test(id)?5:3);k++)assert.ok(seen.has('#show/'+id+'/'+k))
  assert.ok($('docNext').disabled)
  press('ArrowLeft')
- assert.equal(counter(),'143 / 144')
+ assert.equal(counter(),'217 / 218')
  press('Home')
- assert.equal(counter(),'01 / 144')
+ assert.equal(counter(),'01 / 218')
  press('End')
- assert.equal(counter(),'144 / 144')
+ assert.equal(counter(),'218 / 218')
  $('docMenu').click()
  press('Escape')
  assert.ok(shown())
@@ -252,17 +287,20 @@ try{
   assert.match(text('docTopic'),/Блок [1-6] \/ 6/)
   const title=text('slideTitle')
   lectureTitles.add(title)
-  covered.add([...seen].find(([,name])=>name===title)[0].split('/')[1])
+  const slide=lessonPlan[i-1]
+  assert.equal(title,slide.title)
+  covered.add(slide.id)
+  assert.ok(seen.has('#show/'+address(slide)))
   assert.ok($('docDeep'))
   if(i===13){
    press('g','KeyG')
    assert.ok($('docDictionary').open)
-   assert.equal(all('#termList dt').length,40)
-   assert.match(d.querySelector('#termList dl').textContent,/Плейбук/)
+   assert.equal(all('#termList dt').length,terms.length)
+   assert.match(d.querySelector('#termList dl').textContent,/Плейбук|Переменная|Модуль/)
    $('termSearch').value='JINJA2'
    $('termSearch').dispatchEvent(new w.Event('input'))
    assert.match(text('termList'),/Jinja2/)
-   assert.ok(all('#termList dt').length<40)
+   assert.ok(all('#termList dt').length<terms.length)
    press('ArrowRight')
    press('a','KeyA')
    assert.ok($('docAnswer').hidden)
@@ -282,7 +320,7 @@ try{
  }
  assert.equal(lectureTitles.size,45)
  assert.deepEqual(covered,new Set(ids))
- for(const title of lectureTitles)assert.ok([...seen.values()].includes(title),title)
+
  assert.equal(requests.length,requestCount)
  assert.equal(all('.v-grid button').length,15)
  assert.ok($('docNext').disabled)
@@ -304,5 +342,5 @@ try{
  assert.equal(text('count'),'1 / 15')
  assert.deepEqual(errors,[])
  assert.equal($('toast').hidden,true,text('toast'))
- console.log('144 slides, interactive visuals, 45-slide class, deep links, practice and handoff OK')
+ console.log('218 slides, interactive visuals, 45-slide class, deep links, practice and handoff OK')
 }finally{w.close()}

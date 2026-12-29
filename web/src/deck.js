@@ -1,21 +1,25 @@
+import {classNotes} from './class-notes.js'
 import {syllabus} from './syllabus.js'
 import {slide} from './slide.js'
 import {localWalks} from './local-walks.js'
 import {remoteWalks} from './remote-walks.js'
 import {extras,handoff} from './illustrations.js'
 
+import {bridges} from './bridges.js'
+import {experiments} from './experiments.js'
+
 const goal=slide('Одно изменение, два сервера',
- 'У колледжа есть сайт с расписанием. Сегодня аудитория изменилась. Как сделать так, чтобы оба сервера показывали одно и то же объявление?',
+ 'Сервер — компьютер, который отвечает на запросы. У сайта два сервера, blue и green. Что увидит посетитель, если обновить только один из них?',
  {type:'site'},
- 'Пользователь открывает одну страницу, но ответить ему может любой сервер. Если исправить объявление только на одном, часть группы уйдёт не туда. За эту пару мы пройдём путь от одного сообщения на ноутбуке до обновления двух копий сайта через Ansible.',
- 'Как убедиться, что группа увидит новый кабинет независимо от сервера?',
- 'Проверить содержимое страницы на каждом узле. Успешный ответ одного сервера ничего не сообщает о втором.')
+ 'Пользователь открывает одну страницу, но ответить ему может любой сервер. Назовём старую версию v1, а новую v2. Обновим сначала одну копию, затем вторую. Нам понадобится способ повторить действие на всех машинах и проверить каждую.',
+ 'Как убедиться, что посетитель всегда увидит v2?',
+ 'Отправить запрос к каждому серверу и сравнить версии. Один успешный ответ ничего не говорит о второй копии.')
 const preview=slide('Подстановка или просто текст?',
- 'В примере переменная room хранит номер кабинета. Меняй номер и способ записи сообщения. Сравни, что получает пользователь.',
+ 'Переменная release хранит версию сайта. Меняй значение и способ записи сообщения. Сравни вывод с текстом задачи.',
  {type:'preview'},
- 'Это модель подстановки из плейбука с объявлением. В редакторе урока 01 вместо room понадобится переменная имени узла. Её уже знает Ansible, объявлять её в vars не нужно. Чтобы получить зачёт, запусти и проверь свою работу в редакторе.',
- 'Почему пример с постоянным числом может случайно пройти первую проверку глазами?',
- 'Пока число совпадает с текущей аудиторией, результат кажется правильным. При смене room постоянная строка не изменится.')
+ 'Программа подставляет значение в двойные фигурные скобки. Вариант с постоянной печатает v1 при любом входе. Вариант с текстом выведет само слово release. Та же подстановка работает с именем узла.',
+ 'Чем опасно проверять только одну версию?',
+ 'Пока значение release совпадает с постоянной, обе записи выглядят правильными. Поменяй вход и проверь ещё раз.')
 
 const walks={...localWalks,...remoteWalks}
 const names={scene:'Схема',walk:'По строкам',model:'Опыт',fix:'Ошибка',preview:'Опыт',table:'Сравнение',flow:'Схема'}
@@ -25,29 +29,36 @@ export const full=[]
 for(const [i,chapter] of chapters.entries()){
  const {id,lesson,slides}=chapter
  const add=(card,key,tab)=>full.push({...card,chapter:i,id,lesson,key,tab:tab||names[card.visual.type]})
- if(id==='start')add(goal,5,'Введение')
- add(slides[0],1,id==='home'?'Маршрут':'Разбор')
- if(id==='install')add(extras.install,4)
- add(slides[1],2,id==='home'?'Проверка':'Пример')
- if(extras[id]&&id!=='install')add(extras[id],walks[id]?6:4)
- if(walks[id]){
-  add(walks[id][0],4)
-  if(id==='01')add(preview,6)
-  add(walks[id][1],5)
+ if(id==='home'){
+  slides.forEach((card,j)=>add(card,j+1,['Маршрут','Проверка','Сдача'][j]))
+  continue
  }
- add(slides[2],3,id==='home'?'Сдача':'Демо')
+ const [syntax,transfer]=bridges(id)
+ if(id==='start')add(goal,5,'Введение')
+ add(slides[0],1,'Задача')
+ if(id==='install')add(extras.install,4)
+ add(slides[1],2,'Пример')
+ add(syntax,7,'Синтаксис')
+ if(walks[id])add(walks[id][0],4)
+ if(extras[id]&&id!=='install'&&extras[id].visual.type!=='fix')add(extras[id],walks[id]?6:4)
+ if(id==='01')add(preview,6)
+ if(experiments[id])add(experiments[id],8,'Опыт')
+ add(slides[2],3,'Результат')
+ if(walks[id])add(walks[id][1],5)
+ if(extras[id]?.visual.type==='fix')add(extras[id],4)
+ add(transfer,9,'Практика')
 }
 export const sections=[
- {title:'От сайта к списку машин',minutes:12,slides:'start/5 start/1 start/4 install/3 install/4 project/2 inventory/4'},
- {title:'Читаем и запускаем YAML',minutes:18,slides:'project/4 config/2 adhoc/4 yaml/1 yaml/4 01/4 01/6 01/3 02/4'},
- {title:'Файлы, данные и шаблоны',minutes:16,slides:'02/1 check/4 03/4 04/4 05/4 06/6 06/2 07/2'},
- {title:'От файла к серверу',minutes:15,slides:'08/6 08/2 09/1 09/4 galaxy/1 keys/1 ssh/4'},
- {title:'Два узла и проверка сайта',minutes:18,slides:'10/3 11/4 priority/1 12/2 vault/1 secrets/1 13/6 13/2 14/4'},
+ {title:'От сайта к первому запуску',minutes:12,slides:'start/5 start/1 start/2 start/3 install/1 install/3 project/2'},
+ {title:'Читаем и запускаем YAML',minutes:18,slides:'yaml/1 config/2 inventory/4 adhoc/4 01/2 01/4 01/6 01/3 yaml/4'},
+ {title:'Файлы, данные и шаблоны',minutes:16,slides:'02/7 02/4 02/1 check/4 03/1 04/8 05/1 06/6'},
+ {title:'От файла к серверу',minutes:15,slides:'07/1 07/7 08/6 09/1 galaxy/1 keys/1 ssh/4'},
+ {title:'Два узла и проверка сайта',minutes:18,slides:'10/8 11/1 priority/1 12/8 vault/1 secrets/1 13/6 13/8 14/8'},
  {title:'Выпуск и самостоятельная работа',minutes:11,slides:'environments/1 15/6 home/1 home/2 home/3'}
 ]
 export const address=page=>page.id+'/'+page.key
 export const lessonPlan=sections.flatMap((section,block)=>section.slides.split(' ').map(ref=>{
  const page=full.find(page=>address(page)===ref)
  if(!page)throw Error('Missing slide '+ref)
- return {...page,block}
+ return {...page,...classNotes[ref],block}
 }))

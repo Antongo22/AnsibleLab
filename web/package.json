@@ -2,8 +2,9 @@
   "name": "ansiblelab-local",
   "private": true,
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node test.mjs && node test-docs.mjs"
+    "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --loader:.md=text --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
+    "test": "node test.mjs && node test-docs.mjs",
+    "test:screen": "node test-screen.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -20,6 +21,8 @@
     "markdown-it": "^15.1.0"
   },
   "devDependencies": {
-    "jsdom": "^29.1.1"
-  }
+    "jsdom": "^29.1.1",
+    "playwright-core": "1.63.0"
+  },
+  "type": "module"
 }

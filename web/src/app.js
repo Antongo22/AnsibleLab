@@ -1,3 +1,4 @@
+import {parseLesson,readingSections} from './lesson.js'
 import './style.css'
 import {setupDocs} from './docs'
 import {course} from './course'
@@ -164,28 +165,33 @@ function renderNav(){
  $('env').title='Среда выполнения'
 }
 function renderReading(){
- const [title,mins,summary,steps,expected,tip]=course[n-1]
- const [text,hint]=lab.text.split('## Подсказка')
- const theory=text.split('## Проверь себя')[0].split('\n').slice(4).join('\n')
+ const chapter=parseLesson(lab.text)
  const labels=['Задание','Теория','Подсказка']
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
  if(tab===0){
-  html('reading',`<p class="summary">${md.renderInline(summary)}</p>
+  html('reading',`<p class="summary">${md.renderInline(chapter.intro)}</p>
     <div class="lesson-links">
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
     </div>
-    <h2>Что нужно сделать</h2>
-    <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
-    <h2>Ожидаемый результат</h2>
-    ${codebox(expected)}
-    <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
+    <h2>Входные данные</h2>${md.render(chapter.input)}
+    <h2>Что нужно сделать</h2><div class="assignment">${md.render(chapter.task)}</div>
+    <h2>Ожидаемый результат</h2>${md.render(chapter.expected)}
+    <details class="self-check"><summary>Проверь себя</summary>${md.render(chapter.check)}</details>`)
+  $('reading').querySelector('.assignment ol')?.classList.add('steps')
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
- }else if(tab===1)html('reading',md.render(theory))
- else {
-  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+ }else if(tab===1){
+  const sections=readingSections(chapter)
+  html('reading',`<label class="read-index">К разделу<select id="readSection">${sections.map(({title},i)=>`<option value="${i}">${i+1}. ${esc(title.replaceAll('`',''))}</option>`).join('')}</select></label>
+   ${sections.map(({title,body},i)=>`<div class="read-part" id="part${i}"><h2>${md.renderInline(title)}</h2>${md.render(body)}</div>`).join('')}`)
+  $('readSection').onchange=e=>{
+   const rect=$('part'+e.target.value).getBoundingClientRect()
+   $('reading').scrollTop+=rect.top-$('reading').getBoundingClientRect().top-e.target.parentNode.offsetHeight-10
+  }
+ }else {
+  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(chapter.hint)}`)
   if(lab.hasSolution||lab.answer){
    const next=$('reading').querySelector('p:last-child > a:only-child')?.parentElement
    const button=`<p><button class="secondary" id="answer" aria-haspopup="dialog">${icon(Code2)}Показать решение</button></p>`
@@ -245,7 +251,7 @@ async function go(index,initial=false){
  }catch(err){report(err)}finally{loading=false;$('editor').inert=false}
 }
 function historyPush(index){window.history.pushState(null,'','#'+num(index))}
-const docs=setupDocs({icon,esc,current:()=>n,openLesson:go,progress:()=>progress,results:()=>showSubmission().catch(report)})
+const docs=setupDocs({icon,esc,md,current:()=>n,openLesson:go,progress:()=>progress,results:()=>showSubmission().catch(report)})
 window.onpopstate=()=>{
  if(!docs.fromURL())go(validIndex(location.hash.slice(1))||1,true)
 }

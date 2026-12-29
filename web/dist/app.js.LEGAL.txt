@@ -25,7 +25,6 @@ lucide/dist/esm/icons/external-link.mjs:
 lucide/dist/esm/icons/file-code-corner.mjs:
 lucide/dist/esm/icons/file-text.mjs:
 lucide/dist/esm/icons/folder-open.mjs:
-lucide/dist/esm/icons/info.mjs:
 lucide/dist/esm/icons/laptop.mjs:
 lucide/dist/esm/icons/lightbulb.mjs:
 lucide/dist/esm/icons/list-checks.mjs:

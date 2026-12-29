@@ -46,29 +46,50 @@ def play(n, path, folder, extra=None, dry=False, quiet=False):
 def verify(n, file):
     doc = yaml.safe_load(file.read_text())
     expect(isinstance(doc,list) and doc and isinstance(doc[0],dict),"Playbook начинается со списка. Проверь первый дефис.")
+    if n in (1, 8, 12):
+        tasks = doc[0].get("tasks")
+        expect(isinstance(tasks, list) and all(isinstance(t, dict) for t in tasks),
+               "В первом play под tasks нужен список задач. Проверь дефисы и отступы.")
     if n == 1:
-        expect("inventory_hostname" in str(doc[0].get("tasks")),"Подставь inventory_hostname вместо готового имени.")
+        expect("inventory_hostname" in str(tasks),"Подставь inventory_hostname вместо готового имени.")
     if n == 8:
-        expect(doc[0].get("handlers") and any(t.get("notify") for t in doc[0].get("tasks",[])),
+        expect(doc[0].get("handlers") and any(t.get("notify") for t in tasks),
                "Свяжи задачу с обработчиком через notify.")
+    if n == 11:
+        def variables(name):
+            values = yaml.safe_load((file.parent / name).read_text())
+            expect(isinstance(values, dict), f"В {name} нужен словарь переменных.")
+            return values
+        group = variables("group_vars/web.yml")
+        host = variables("host_vars/green.yml")
+        expect(group.get("region") == "classroom" and str(group.get("weight")) == "10",
+               "Сохрани исходные настройки в group_vars/web.yml.")
+        expect(str(host.get("weight")) == "30" and "region" not in host,
+               "Проверь вес в host_vars/green.yml. Регион должен прийти из группы.")
     if n == 12:
-        expect(any(task.get("become",doc[0].get("become")) for task in doc[0].get("tasks",[])),
+        expect(any(task.get("become",doc[0].get("become")) for task in tasks),
                "Для системной папки нужен become.")
     if n == 15:
         expect(str(doc[0].get("serial"))=="1" and doc[0].get("any_errors_fatal") is True,
                "Укажи serial: 1 и any_errors_fatal: true в play.")
     with tempfile.TemporaryDirectory(dir=state) as temp:
         folder = Path(temp)
-        def run(label, alt=False):
+        def run(label, alt=False, repeat=False):
             print("  → "+label,flush=True)
             data = play(n,file,folder,ALTERNATE[n] if alt else {},quiet=True)
             check(n,folder,data,alt)
+            if n == 8:
+                ran = any(event["handler"] and event["module"] == "copy" for event in data["events"])
+                expect(ran == (not repeat), "Обработчик copy должен запускаться только при изменении версии.")
             return data
         run("Применяю настройки и проверяю результат")
-        again = run("Повторяю без изменения входных данных")
+        again = run("Повторяю без изменения входных данных", repeat=True)
         dirty = [e["module"] for e in again["events"] if e["changed"]]
         expect(not dirty, "Повтор изменил состояние. Проверь задачи " + ", ".join(dirty))
         if n in ALTERNATE:
+            if n == 4:
+                with (folder/"service.env").open("a") as service:
+                    service.write("DB_PORT=5432\n")
             run("Меняю входные данные " + json.dumps(ALTERNATE[n],ensure_ascii=False), True)
             if n in (11,13,14,15):
                 run("Возвращаю исходные параметры на учебных серверах")

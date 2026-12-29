@@ -1,8 +1,8 @@
 - hosts: localhost
   gather_facts: false
   vars:
-    room: 204
+    release: v1
   tasks:
-    - name: Объявить аудиторию
+    - name: Показать версию
       ansible.builtin.debug:
-        msg: "Кабинет {{ room }}"
+        msg: "Версия {{ release }}"
