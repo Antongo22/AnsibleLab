@@ -41,7 +41,9 @@
   <div id="handle" aria-label="Ширина панелей" role="separator" aria-orientation="vertical"></div>
   <section id="ide">
     <div class="titlebar">
-      <div id="fileTabs"></div>
+      <button id="filePicker" aria-expanded="false" aria-controls="fileMenu" title="Все файлы задания" hidden></button>
+      <div id="fileMenu" role="group" aria-label="Все файлы задания" hidden></div>
+      <div id="fileTabs" role="group" aria-label="Вкладки редактора"></div>
       <button id="saved" title="Сохранить файлы"></button>
       <button id="reset" class="icon" title="Вернуть заготовку" aria-label="Вернуть заготовку"></button>
       <button id="expand" class="icon" title="Развернуть редактор" aria-label="Развернуть редактор"></button>

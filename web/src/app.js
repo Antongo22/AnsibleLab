@@ -1,6 +1,7 @@
 import {parseLesson,readingSections} from './lesson.js'
 import './style.css'
 import {setupDocs} from './docs'
+import {setupEditorFiles} from './editor-files.js'
 import {course} from './course'
 import MarkdownIt from 'markdown-it'
 import {EditorState,RangeSetBuilder} from '@codemirror/state'
@@ -10,7 +11,7 @@ import {highlightSelectionMatches,searchKeymap} from '@codemirror/search'
 import {yaml} from '@codemirror/lang-yaml'
 import {syntaxHighlighting,HighlightStyle,indentUnit,bracketMatching} from '@codemirror/language'
 import {tags} from '@lezer/highlight'
-import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,FileCode2,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Server,Code2,ExternalLink,CircleAlert,Info,Monitor,CheckCheck} from 'lucide'
+import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Server,Code2,ExternalLink,CircleAlert,Info,Monitor,CheckCheck} from 'lucide'
 
 const $=id=>document.getElementById(id)
 const html=(id,content)=>$(id).innerHTML=content
@@ -112,6 +113,7 @@ function stateFor(name){
   })
  ]})
 }
+const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
 function switchFile(name){
  if(!Object.hasOwn(lab.files,name))return
  if(editor&&file)states[file]=editor.state
@@ -119,16 +121,14 @@ function switchFile(name){
  const state=states[name]||stateFor(name)
  if(!editor)editor=new EditorView({state,parent:$('editor')})
  else editor.setState(state)
- html('fileTabs',Object.keys(lab.files).map(f=>`<button class="${f===file?'active':''}" title="${esc(f)}">${icon(FileCode2,16)}${esc(f.replace(/^roles\/[^/]+\//,''))}</button>`).join(''))
- Array.from($('fileTabs').children).forEach((btn,i)=>btn.onclick=()=>switchFile(Object.keys(lab.files)[i]))
- const active=$('fileTabs').querySelector('.active')
- $('fileTabs').scrollLeft=active.offsetLeft-$('fileTabs').firstElementChild.offsetLeft
+ editorFiles.activate(name)
  $('type').textContent=name.endsWith('.j2')?'Jinja2':'YAML'
 }
 const dirty=()=>lab&&JSON.stringify(lab.files)!==lab.saved
 function updateSaved(){
  const s=dirty()
  html('saved',icon(s?Cloud:CloudCheck,16)+`<span>${s?'Сохранить':'Сохранено'}</span>`)
+ $('saved').title=s?'Сохранить файлы':'Все файлы сохранены'
  $('saved').classList.toggle('dirty',s)
 }
 async function save(){
@@ -230,6 +230,7 @@ function present(){
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
  renderNav();renderReading();file=null;states={}
+ editorFiles.setFiles(Object.keys(lab.files))
  switchFile(({6:'templates/service.j2',9:'roles/banner/defaults/main.yml',11:'host_vars/green.yml',13:'templates/nginx.conf.j2'})[n]||'main.yml')
  updateSaved()
  lastOutput='';finalMessage='';params={};refreshMenu();displayConsole(0);paintOutput()
@@ -447,6 +448,7 @@ click('reset',()=>{
 document.addEventListener('click',event=>{if(!event.target.closest('#extra'))$('extras').hidden=true})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
+  if(editorFiles.dismiss())return
   $('extras').hidden=true
   if(!$('modal').open){
    document.body.classList.remove('drawer')

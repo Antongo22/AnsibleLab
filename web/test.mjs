@@ -70,9 +70,28 @@ try {
   $('docClose').click()
   assert.equal($('editor').textContent,draft)
   assert.equal(solutions.length,i)
-  for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
+  const paths=Object.keys(files('starters',id))
+  assert.equal($('filePicker').hidden,paths.length===1)
+  assert.deepEqual(Array.from($('fileTabs').children,b=>b.title),paths)
+  if(paths.length>1){
+   assert.deepEqual(Array.from($('fileMenu').children,b=>b.textContent),paths)
+   $('filePicker').click()
+   assert.equal(d.activeElement.title,$('fileTabs').querySelector('.active').title)
+   const press=key=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}))
+   press('End')
+   assert.equal(d.activeElement.title,paths.at(-1))
+   press('ArrowDown')
+   assert.equal(d.activeElement.title,paths[0])
+   press('ArrowUp')
+   d.activeElement.click()
+   assert.equal($('fileTabs').querySelector('.active').title,paths.at(-1))
+   assert.ok($('fileMenu').hidden)
+   assert.equal(d.activeElement,$('filePicker'))
+  }
+  for(const name of paths){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
+   assert.equal($('fileMenu').querySelector('[aria-current=true]').title,name)
   }
   $('tabs').children[1].click()
   assert.ok($('readSection').options.length>=4)

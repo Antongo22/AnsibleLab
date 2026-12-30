@@ -139,6 +139,7 @@ try{
   const id=String(n).padStart(2,'0')
   await page.locator('button.lesson').nth(n-1).click()
   await page.getByText('Урок '+id,{exact:true}).first().waitFor({timeout:3000})
+  if(n===1)assert.ok(await page.locator('#filePicker').isHidden())
   const reading=page.locator('#reading')
   for(let tab=0;tab<3;tab++){
    await page.locator('#tabs button').nth(tab).click()
@@ -152,6 +153,55 @@ try{
   }
  }
  console.log('15 lessons, task, theory navigation and hint panels')
+
+ // Lesson 15 ends with a long template path. Keep it selected across layout changes.
+ const picker=page.locator('#filePicker'),menu=page.locator('#fileMenu')
+ const names=readdirSync('../starters/15',{recursive:true}).filter(name=>/\.(j2|yml)$/.test(name)).sort()
+ let selected='main.yml'
+ async function checkSelected(){
+  assert.equal(await picker.getAttribute('aria-expanded'),'false')
+  assert.ok(await menu.isHidden())
+  assert.equal(await page.locator('#editor .cm-content').getAttribute('aria-label'),'Редактор '+selected)
+  await page.waitForFunction(name=>{
+   const active=document.querySelector('#fileTabs button.active')
+   const inside=(element,parent)=>{
+    const box=element.getBoundingClientRect(),bounds=parent.getBoundingClientRect()
+    return box.width>0&&box.left>=Math.max(0,bounds.left)-1&&box.right<=Math.min(innerWidth,bounds.right)+1
+   }
+   return active?.title===name&&inside(active,active.parentElement)&&
+    inside(document.querySelector('#filePicker'),document.querySelector('.titlebar'))
+  },selected,{timeout:2000})
+ }
+ async function checkFiles(){
+  await checkSelected()
+  for(const name of names){
+   await picker.click()
+   assert.equal(await picker.getAttribute('aria-expanded'),'true')
+   await menu.locator('button[title="'+name+'"]').click({timeout:2500})
+   selected=name
+   await checkSelected()
+  }
+ }
+ for(const w of [320,390,1280,1920]){
+  await page.setViewportSize({width:w,height:800})
+  if(w===1280){
+   const handle=page.locator('#handle'),bounds=await page.locator('main').boundingBox()
+   await handle.hover()
+   await page.mouse.down()
+   await page.mouse.move(bounds.x+bounds.width*.62,bounds.y+bounds.height/2)
+   await page.mouse.up()
+  }
+  await checkFiles()
+ }
+ await page.locator('#expand').click()
+ await picker.click()
+ await page.keyboard.press('Escape')
+ assert.ok(await page.locator('body.full').count())
+ await checkFiles()
+ await page.locator('#expand').click()
+ await page.setViewportSize({width,height})
+ await checkSelected()
+ console.log('Editor file access on phones, split panes and expanded view')
  if(dir)for(const route of ['show/yaml/9','show/13/9','show/15/9','class/1','class/13','class/19','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
   await page.goto('https://lab.invalid/#'+route)
   await page.waitForTimeout(100)
