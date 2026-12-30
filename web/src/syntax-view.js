@@ -1,6 +1,7 @@
 import './syntax.css'
 import {Check,ChevronLeft,ChevronRight,Copy,FileText,SquareTerminal,X} from 'lucide'
 import {syntaxFor} from './syntax.js'
+import {taskIntro} from './task-syntax.js'
 
 export function setupSyntax({root,full,icon,esc,formatCode}){
  const dialog=document.createElement('dialog')
@@ -69,16 +70,15 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
    if(kind==='example'){
     heading.textContent=example.title
     lead.textContent=example.note
-    const prep='Открой новый терминал в папке AnsibleLab после первого запуска ./lab web. '
     if(showCode&&shell)note.textContent=example.note
-    else if(!example.setup.length)note.textContent=prep+'Для вызова ./lab укажи действие и номер урока.'
-    else note.textContent=prep+'Команда source выбирает окружение проекта. '+
-     (example.setup.includes('./lab up')?'Запусти Docker до команды ./lab up.':'Команды можно скопировать из раздела «Код и вывод».')
+    else if(!example.setup.length)note.textContent='У каждой команды есть действие и номер урока. В примере выбран урок 01, поэтому первая строка вывода совпадает с заголовком этого урока.'
+    else if(showCode)note.textContent='Первые строки показывают подготовку окружения. Ниже видны сама команда и фрагмент её вывода. На слайде данные уже подготовлены.'
+    else note.textContent='На вкладке «Код и вывод» можно сопоставить строки примера с результатом.'+
+     (files.length>1?' В списке над кодом доступны все файлы этого примера.':' Вернувшись к разбору, ты окажешься на той же части таблицы.')
    }else{
-    const card=kind==='task'?task:page
-    heading.textContent=card.title
-    lead.textContent=card.lead
-    note.textContent=card.notes
+    heading.textContent=kind==='task'?task.title:page.title
+    lead.textContent=kind==='task'?taskIntro[example.id]:page.lead
+    note.textContent=page.notes
    }
   }
   function paint(value){
@@ -138,7 +138,7 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
  }
  function open(item,title){
   const page=full.find(p=>p.id===item.id&&p.key===7)||{
-   title:'Команды тренажёра',lead:'Запусти команду в терминале из корня AnsibleLab. Число после действия выбирает номер задания.',
+   title:'Команды тренажёра',lead:'Вызов ./lab learn 1 показывает текст первого урока. Число после действия выбирает номер задания.',
    notes:'Проверка выполняет плейбук с собственными входными данными и повторяет запуск. Обычный запуск позволяет сначала увидеть результат своих изменений.',
    visual:syntaxFor('home')
   }

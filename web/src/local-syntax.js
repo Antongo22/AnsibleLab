@@ -14,7 +14,7 @@ export const localSyntax={
         msg: "Задача {{ job }} на {{ inventory_hostname }}"`},
   run:'ansible-playbook examples/syntax/01/example.yml',
   out:'Задача backup на localhost',
-  note:'Задача печатает план. Резервная копия при этом не создаётся. Замени backup на update и повтори запуск. В сообщении изменится действие, а имя узла останется прежним.',
+  note:'Задача печатает план. Резервная копия при этом не создаётся. Если job получит значение update, в сообщении будет «Задача update на localhost». Имя узла сохранится.',
   rows:[
    ['ansible-playbook','Программа, которая читает и выполняет плейбук'],
    ['examples/syntax/01/example.yml','Путь к файлу YAML от корня проекта. / разделяет имена'],
@@ -44,7 +44,7 @@ export const localSyntax={
         mode: "0640"`},
   run:'ansible-playbook examples/syntax/02/example.yml\ncat examples/syntax/02/health.txt',
   out:'api ready',
-  note:'Проверь, что файл появился рядом с плейбуком. При повторе ожидай changed=0. Замени ready на busy и запусти снова. Строка сменится на api busy, а права останутся прежними.',
+  note:'Файл health.txt появится рядом с плейбуком. При повторе ожидается changed=0. Если в content заменить ready на busy, строка сменится на api busy, а права останутся прежними.',
   rows:[
    ['ansible-playbook','Запустить плейбук по пути от корня проекта'],
    ['hosts: localhost','Писать файл на этом компьютере'],
@@ -78,7 +78,7 @@ export const localSyntax={
           ZONE={{ zone }}`},
   run:'ansible-playbook examples/syntax/03/example.yml -e zone=east\ncat examples/syntax/03/data/node.env',
   out:'ZONE=east',
-  note:'Сначала появится папка data, затем файл node.env. Убери из команды только -e zone=east и повтори обе строки. Значение из vars вернётся в файл, и cat покажет ZONE=west.',
+  note:'Сначала появится папка data, затем файл node.env. Параметр -e zone=east даёт строку ZONE=east. Без него действует west из vars и в файле будет ZONE=west.',
   rows:[
    ['hosts: localhost','Обе задачи относятся к одному локальному узлу'],
    ['gather_facts: false','Выполнить задачи без сбора сведений об узле'],
@@ -113,7 +113,7 @@ OLD_LEVEL=warn`
   },
   run:'cp examples/syntax/04/initial.env examples/syntax/04/log.env\nansible-playbook examples/syntax/04/example.yml\ncat examples/syntax/04/log.env',
   out:'LEVEL=debug\nOLD_LEVEL=warn',
-  note:'Команда cp готовит исходный файл. Для повтора выполни две последние строки без cp. Замени debug на error. Только первая строка станет LEVEL=error, а OLD_LEVEL=warn сохранится.',
+  note:'Команда cp готовит исходный файл. Настройка LEVEL с начала строки получит значение debug. При level: error результатом будет LEVEL=error. Соседняя строка OLD_LEVEL=warn сохранится.',
   rows:[
    ['cp источник копия','Скопировать initial.env в log.env, заменив прежний файл'],
    ['hosts: localhost','Изменить файл на этом компьютере'],
@@ -147,7 +147,7 @@ OLD_LEVEL=warn`
       when: item.mounted`},
   run:'ansible-playbook examples/syntax/05/example.yml',
   out:'data 40 GB',
-  note:'Выведем объём подключённых дисков в гигабайтах по данным из списка. Для logs сейчас виден пропуск. Замени false у logs на true и запусти снова. Появится ещё одно сообщение logs 12 GB.',
+  note:'Подключён только диск data. Для logs задача пропущена. Если у logs признак mounted станет true, в журнале появится ещё одно сообщение «logs 12 GB».',
   rows:[
    ['hosts: localhost','Запустить пример на этом компьютере'],
    ['gather_facts: false','Здесь сведения о дисках заданы вручную'],
@@ -186,7 +186,7 @@ count={{ packages | length }}
   },
   run:'ansible-playbook examples/syntax/06/example.yml\ncat examples/syntax/06/list.txt',
   out:'git\ncount=2',
-  note:'В файл попадут curl, git и общее число пакетов. Список описан вручную, установка программ не выполняется. Замени true на false. Имена останутся, а последняя строка count=2 исчезнет.',
+  note:'В файл попадут curl, git и общее число пакетов. Программы при этом не устанавливаются. Если show_total равен false, имена останутся, а последняя строка count=2 исчезнет.',
   rows:[
    ['hosts: localhost','Сформировать файл на этом компьютере'],
    ['gather_facts: false','Значения берутся из плейбука без опроса системы'],
@@ -219,7 +219,7 @@ count={{ packages | length }}
         success_msg: "Версия ядра совпала"`},
   run:'ansible-playbook examples/syntax/07/example.yml',
   out:'Версия ядра совпала',
-  note:'Команда и Ansible независимо получают версию ядра ОС. Замени у uname флаг -r на -s. Команда успешно выведет имя ядра, но оно не совпадёт с версией. Вторая проверка остановит запуск.',
+  note:'Команда uname -r и Ansible независимо получают версию ядра ОС. С флагом -s команда вернула бы имя ядра. Код завершения остался бы нулевым, но сравнение версий не прошло бы.',
   rows:[
    ['hosts: localhost','Проверить систему на этом компьютере'],
    ['gather_facts: true','Собрать сведения об узле до выполнения задач'],
@@ -252,7 +252,7 @@ count={{ packages | length }}
         msg: "Срок хранения обновлён"`},
   run:'ansible-playbook examples/syntax/08/example.yml',
   out:'Срок хранения обновлён',
-  note:'Первый запуск создаст файл и вызовет обработчик. При повторе сообщение исчезнет. Замени 60 на 90 и запусти ещё раз. После изменения файла в журнале снова появится RUNNING HANDLER.',
+  note:'Первый запуск создаст файл и вызовет обработчик. При повторе сообщение исчезнет. Если срок хранения изменится с 60 до 90, в журнале снова появится RUNNING HANDLER.',
   rows:[
    ['hosts: localhost','Задача и обработчик относятся к этому компьютеру'],
    ['gather_facts: false','Пропустить сбор сведений об ОС'],
@@ -286,7 +286,7 @@ count={{ packages | length }}
   },
   run:'ansible-playbook examples/syntax/09/example.yml\ncat examples/syntax/09/policy.env',
   out:'KEEP_DAYS=7',
-  note:'Роль записывает срок хранения копий в файл, сами копии она не меняет. Добавь к команде ansible-playbook параметр -e days=14 и снова прочитай файл. Увидишь KEEP_DAYS=14 вместо KEEP_DAYS=7.',
+  note:'Роль записывает срок хранения копий в файл. Значение days по умолчанию равно 7. С параметром -e days=14 в файле будет KEEP_DAYS=14. Сами копии роль не меняет.',
   rows:[
    ['hosts: localhost','Выбрать узел один раз в основном плейбуке'],
    ['gather_facts: false','Отключить сбор сведений об ОС'],

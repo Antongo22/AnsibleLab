@@ -43,6 +43,25 @@ class TestIntro(unittest.TestCase):
         self.assertEqual(notice.read_text(), "service=api\nrelease=v1\n")
         self.assertEqual(notice.stat().st_mode & 0o777, 0o644)
 
+    def test_slide_examples(self):
+        # The YAML practice slide moves only msg, keeping its parent unchanged.
+        screen = (self.directory / "screen.yml").read_text()
+        shifted = screen.replace("        msg:", "      msg:")
+        self.assertNotEqual(screen, shifted)
+        (self.directory / "shifted.yml").write_text(shifted)
+        failure = subprocess.run(["ansible-playbook", "shifted.yml"], cwd=self.directory,
+                                 env=self.env, text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn("conflicting action statements: ansible.builtin.debug, msg",
+                      failure.stdout + failure.stderr)
+        self.play("notice.yml")
+        notice = self.directory / "notice.txt"
+        before = notice.read_text()
+        notice.chmod(0o600)
+        self.assertIn("changed=1", self.play("notice.yml"))
+        self.assertEqual(notice.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(notice.read_text(), before)
+
     def test_inventory(self):
         green = json.loads(self.cmd("ansible-inventory", "--host", "green"))
         self.assertEqual(green["weight"], 30)

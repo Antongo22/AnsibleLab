@@ -36,7 +36,7 @@ try{
    const $=id=>document.getElementById(id)
    const failures=[],gaps=new Map(),theory=new Set()
    const check=()=>{
-    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar,#syntaxDialog[open]')){
+    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar,#syntaxDialog[open],#practiceDialog[open],.case-choices,.case-result,.case-code pre,.demo-file')){
      const gap=Math.max(box.scrollWidth-box.clientWidth,box.scrollHeight-box.clientHeight)
      if(gap>1){
       const label=location.hash+' '+(box.id||box.className)
@@ -44,7 +44,19 @@ try{
      }
     }
    }
-   let states=0,syntaxViews=0
+   let states=0,syntaxViews=0,variants=0,files=0
+   function demo(container,inspect){
+    const choices=container.querySelectorAll('[data-case]')
+    if(choices.length<2)failures.push(location.hash+' variants')
+    for(const choice of choices){
+     choice.click()
+     inspect()
+     container.querySelector('.case-reveal').click()
+     inspect()
+     if(!container.querySelector('.case-result pre').textContent)failures.push(location.hash+' result')
+     variants++
+    }
+   }
    function syntax(container,inspect){
     const [explain,example]=container.querySelectorAll('.syntax-controls .v-choices button')
     const next=container.querySelector('.syntax-pager button:last-child')
@@ -71,6 +83,20 @@ try{
     }
     if(!location.hash.startsWith('#'+hash+'/')||Number($('docCounter').querySelector('b').textContent)!==i+1)failures.push(location.hash)
     inspect()
+    if($('docPage').querySelector('[data-case]'))demo($('docPage'),inspect)
+    if($('docDemo')){
+     $('docDemo').click()
+     if(!$('practiceDialog').open)failures.push(location.hash+' demo')
+     demo($('practiceDialog'),check)
+     $('practiceDialog').querySelector('.modalHead button').click()
+    }
+    const picker=$('demoPick')
+    if(picker)for(const option of picker.options){
+     option.selected=true
+     picker.dispatchEvent(new Event('change'))
+     inspect()
+     if(option.value)files++
+    }
     if($('docSyntaxQuick').hidden){
      syntax($('docPage'),inspect)
     }else{
@@ -102,9 +128,9 @@ try{
     if(i+1<total)$('docNext').click()
    }
    if(!$('docNext').disabled||hash==='show'&&theory.size!==15)failures.push('missing pages')
-   return {failures,states,syntaxViews,gaps:[...gaps]}
+   return {failures,states,syntaxViews,variants,files,gaps:[...gaps]}
   },{total:pages.length,hash})
-  console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views')
+  console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
   errors.push(...report.failures,...report.gaps)
  }
  await page.goto('https://lab.invalid/#01')
@@ -125,10 +151,26 @@ try{
   }
  }
  console.log('15 lessons, task, theory navigation and hint panels')
- if(dir)for(const route of ['class/1','class/13','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
+ if(dir)for(const route of ['show/yaml/9','show/13/9','show/15/9','class/1','class/13','class/19','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
   await page.goto('https://lab.invalid/#'+route)
   await page.waitForTimeout(100)
   await page.screenshot({path:dir+'/'+route.replaceAll('/','-')+'.png'})
+  if(route.endsWith('/9')||['class/13','class/19'].includes(route)){
+   const modal=route.startsWith('class')
+   if(modal)await page.keyboard.press('d')
+   const panel=page.locator(modal?'#practiceDialog':'#docPage')
+   await panel.locator('[data-case="1"]').click()
+   await panel.locator('.case-reveal').click()
+   await page.waitForTimeout(180)
+   await page.screenshot({path:dir+'/'+route.replaceAll('/','-')+'-practice.png'})
+   if(route==='show/yaml/9'){
+    await page.evaluate(()=>document.body.classList.add('dark'))
+    await page.waitForTimeout(180)
+    await page.screenshot({path:dir+'/yaml-dark.png'})
+    await page.evaluate(()=>document.body.classList.remove('dark'))
+   }
+   if(modal)await page.keyboard.press('Escape')
+  }
   if(route.endsWith('/7')){
    await page.locator('#syntaxExample').click()
    await page.waitForTimeout(180)

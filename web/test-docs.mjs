@@ -66,6 +66,57 @@ function checkSyntax(v){
  for(let i=0;i<20&&!d.querySelector('#docPage .syntax-pager button').disabled;i++)press('ArrowUp')
 }
 
+function checkPractice(parent,cases){
+ const buttons=Array.from(parent.querySelectorAll('[data-case]'))
+ assert.equal(buttons.length,3,route())
+ const reveal=parent.querySelector('.case-reveal')
+ const result=reveal.nextElementSibling
+ const states=new Set()
+ for(const [index,button] of buttons.entries()){
+  if(index===1)press('ArrowDown')
+  else button.click()
+  assert.equal(button.getAttribute('aria-pressed'),'true')
+  assert.equal(reveal.getAttribute('aria-expanded'),'false')
+  assert.ok(result.hidden&&!result.textContent.trim())
+  const code=Array.from(parent.querySelectorAll('.case-line'),el=>el.textContent).join('\n')
+  const marks=Array.from(parent.querySelectorAll('.case-line.marked'),el=>+el.dataset.number)
+  assert.ok(code.trim()&&marks.length,route())
+  if(index===1)press('r','KeyR')
+  else reveal.click()
+  assert.ok(!result.hidden&&result.querySelector('pre').textContent.length)
+  assert.ok(!result.querySelector('h1'),route())
+  if(cases){
+   const variant=cases[index]
+   assert.equal(button.textContent,variant.label)
+   assert.equal(code,variant.code)
+   assert.deepEqual(marks,variant.mark)
+   assert.equal(parent.querySelector('.case-command').textContent,variant.command||'')
+   assert.equal(result.querySelector('pre').textContent,variant.out)
+   assert.equal(result.querySelector('div').textContent,variant.why)
+  }
+  states.add(code+result.textContent)
+ }
+ assert.equal(states.size,3,route())
+ reveal.click()
+ assert.ok(result.hidden)
+}
+
+function checkFiles(){
+ const picker=$('demoPick')
+ if(!picker)return
+ const code=d.querySelector('#docPage .demo-file')
+ const output=d.querySelector('#docPage .demo-output')
+ for(const option of Array.from(picker.options).slice(1)){
+  option.selected=true
+  picker.dispatchEvent(new w.Event('change'))
+  assert.ok(!code.hidden&&output.hidden)
+  assert.equal(code.textContent,read('../examples/intro/'+option.value).trimEnd())
+ }
+ picker.selectedIndex=0
+ picker.dispatchEvent(new w.Event('change'))
+ assert.ok(code.hidden&&!output.hidden)
+}
+
 function checkFrames(){
  const scene=!!d.querySelector('.v-picture')
  kinds[scene?'scene':'walk']++
@@ -175,7 +226,7 @@ function checkWidget(){
   assert.deepEqual(buttons.map(b=>+b.dataset.lesson),Array.from({length:15},(_,i)=>i+1))
   assert.equal(all('.v-grid .v-done').length,1)
   assert.ok(buttons[0].classList.contains('v-done'))
-  assert.match(text('docPractice'),/К практике 02/)
+  assert.match(text('docPractice'),/К заданию 02/)
  }
 }
 
@@ -185,6 +236,14 @@ try{
  assert.ok(shown())
  assert.equal(full.length,218)
  assert.equal(full.filter(p=>p.visual.type==='syntax').length,30)
+ assert.equal(full.filter(p=>p.visual.type==='practice').length,30)
+ const screen=read('../examples/intro/screen.yml').trimEnd()
+ const yamlCases=full.find(p=>p.id==='yaml'&&p.key===9).visual.cases
+ assert.equal(yamlCases[0].code,screen)
+ assert.equal(yamlCases[1].code,screen.replace('        msg:', '      msg:'))
+ assert.equal(yamlCases[2].code,screen)
+ assert.match(yamlCases[1].out,/conflicting action statements/)
+ assert.deepEqual([yamlCases[0].out,yamlCases[2].out],['Версия v1','Версия v2'])
  assert.deepEqual(chapters.map(c=>c.id),ids)
  assert.equal(counter(),num(1+full.findIndex(p=>address(p)==='10/2'))+' / '+full.length)
  assert.ok(!$('docTheory').hidden)
@@ -235,7 +294,7 @@ try{
   assert.ok($('docPage').contains($('docNotes')))
   assert.doesNotMatch(text('docPage'),/преподавател|попроси|покажи группе|спроси студент|предложи группе/i)
   assert.match(text('docNotes'),/Пояснение/)
-  assert.match(text('docPractice'),/К практике (0[1-9]|1[0-5])$/)
+  assert.match(text('docPractice'),/К заданию (0[1-9]|1[0-5])$/)
   assert.ok($('docAnswer').hidden)
   $('docReveal').click()
   assert.ok(!$('docAnswer').hidden&&text('docAnswer').length>18)
@@ -243,6 +302,8 @@ try{
   assert.ok($('docAnswer').hidden)
   if(key==='7')checkSyntax(full[i-1].visual)
   else assert.ok(!$('docSyntaxQuick').hidden)
+  if(key==='9')checkPractice($('docPage'),full[i-1].visual.cases)
+  checkFiles()
   checkWidget()
   assert.equal(route(),hash)
   press('ArrowRight')
@@ -323,6 +384,19 @@ try{
   covered.add(slide.id)
   assert.ok(seen.has('#show/'+address(slide)))
   assert.ok($('docDeep'))
+  if(slide.id!=='home'){
+   const content=$('docPage').innerHTML
+   if(i===13)press('d','KeyD')
+   else $('docDemo').click()
+   assert.ok($('practiceDialog').open)
+   checkPractice($('practiceDialog'))
+   if([13,15,16].includes(i))assert.match(text('practiceDialog'),/release=v2/)
+   if([18,19].includes(i))assert.match(text('practiceDialog'),/notice.yml/)
+   press('Escape')
+   assert.ok(!$('practiceDialog').open&&shown())
+   assert.equal($('docPage').innerHTML,content)
+   assert.equal(route(),'#class/'+i)
+  }else assert.equal($('docDemo'),null)
   if(i===13){
    const lines=d.querySelector('.v-walk').innerHTML
    press('s','KeyS')

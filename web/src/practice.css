@@ -1,0 +1,51 @@
+#docSteps #docDemo{border:1px solid var(--border);color:var(--blue);background:var(--light);margin-right:5px}
+#practiceDialog{width:min(94vw,1320px);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;container-type:inline-size}
+#practiceDialog .modalHead{background:var(--paper);position:sticky;top:0;z-index:1}
+#practiceHeading{font-size:clamp(16px,1.58cqw,26px)}
+#practiceDialog .d-slide{padding:2.2cqw;gap:3cqw}
+#practiceDialog h3{margin:0 0 .58em;font-size:clamp(23px,2.4cqw,44px);line-height:1.13;letter-spacing:-.03em}
+#practiceDialog .d-copy p{font-size:clamp(16px,1.5cqw,24px)}
+.case-note{margin:0 2.2cqw 2.2cqw;border-left:3px solid var(--blue);border-radius:0 12px 12px 0;padding:1em 1.3em;background:var(--hover);color:var(--ink);font-size:clamp(16px,1.45cqw,23px);line-height:1.42}
+.d-copy:has(.case-result){min-width:0}
+.d-copy:has(.case-result) #slideTitle{font-size:clamp(25px,3cqw,55px);margin:.42em 0}
+.d-copy:has(.case-result) p{font-size:clamp(16px,1.58cqw,28px);line-height:1.4}
+.case-choices{margin-bottom:clamp(10px,1.1cqw,20px)}
+#docs .case-choices button[aria-pressed=true]:hover{color:white;background:#305eef}
+.case-code .d-caption{padding:.75em 1em;overflow-wrap:anywhere}
+.case-code.d-code pre{padding:.8em 0;font-size:clamp(13px,1.42cqw,26px);line-height:1.48}
+.case-line{display:block;position:relative;min-height:1.48em;padding-inline:3.05em .7em}
+.case-line::before{content:attr(data-number);position:absolute;left:0;width:2.08em;text-align:right;font-weight:450;color:#9eb0ca;user-select:none}
+.case-line.marked{background:#263e65;box-shadow:inset 4px 0 #ffc976;color:#fff}
+.case-line.marked::before{color:#ffdc9e}
+.case-result{margin-top:1em;font-size:clamp(15px,1.38cqw,24px);line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.case-reveal{font-size:.94em;padding:.57em .83em;background:var(--light);color:var(--blue);border:1px solid var(--border)}
+.case-result pre{padding:.55em .85em;border-radius:10px;color:#93ebcb;background:#111c33;font:500 1em/1.35 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:.55em 0 .45em}
+.d-code.demo-files .d-caption{flex-wrap:wrap;gap:.45em}
+.demo-files select{min-width:0;flex:1;font:inherit;color:#fff;background:#1d2b45;border:1px solid #51637c;border-radius:6px;padding:3px 6px}
+.demo-files .demo-file{font-size:clamp(13px,1.35cqw,24px);padding:1em;line-height:1.32}
+@media(min-width:950px) and (max-height:800px){
+ .presenting .d-copy:has(.case-result) #slideTitle{font-size:30px}
+ .presenting .d-copy:has(.case-result) p{font-size:17px}
+ .presenting .case-code.d-code pre{font-size:16px;line-height:1.35;padding-block:.63em}
+ .presenting .case-code .d-caption{padding-block:.56em}
+ .presenting .case-line{min-height:1.35em}
+ .presenting .case-result{font-size:16px;margin-top:10px}
+ .presenting .case-choices{margin-bottom:8px}
+ .presenting .demo-files .demo-file{font-size:15px;line-height:1.27;padding:.63em 1em}
+}
+@container(max-width:735px){
+ .d-slide:has(.case-result) .d-copy{display:contents}
+ .d-slide:has(.case-result){row-gap:14px}
+ .d-slide:has(.case-result) .case-result{grid-row:5;margin:0}
+ #practiceDialog .d-slide{padding:16px}
+ #practiceDialog .case-result{grid-row:4}
+ #practiceDialog .case-note{margin:0 16px 16px}
+ .case-code.d-code pre{font-size:clamp(12px,2.8cqw,16px)}
+ .case-choices button{padding-inline:.55em;font-size:13px}
+}
+
+.case-command{border-top:1px solid #ffffff25;padding:.7em 1em;color:#d9e8ff;font:500 clamp(13px,1.35cqw,25px)/1.35 var(--mono);overflow-wrap:anywhere}
+.case-command::before{content:'❯ ';color:#8bc2ff}
+@media(min-width:950px) and (max-height:800px){
+ .case-command{font-size:15px}
+}

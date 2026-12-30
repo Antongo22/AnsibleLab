@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {examples,syntaxFor} from './src/syntax.js'
 import {full} from './src/deck.js'
+import {taskIntro} from './src/task-syntax.js'
 import {parseLesson} from './src/lesson.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -25,10 +26,9 @@ const block=(lang,s)=>[tick.repeat(3)+lang,s,tick.repeat(3)].join('\n')
 const cell=s=>s.replaceAll('|','\\|')
 const start='### Разбор синтаксиса'
 function chapter(v,page){
- const task=full.find(p=>p.id===v.id&&p.key===9)
  const folder='examples/syntax/'+v.id+'/'
  const tables=v.groups.map(({kind,label,rows})=>{
-  const intro=kind==='intro'?page.lead:kind==='task'?task.lead:'**'+v.title+'**. Файлы находятся в '+inline(folder)+'. Пример можно запустить отдельно от задания.'
+  const intro=kind==='intro'?page.lead:kind==='task'?taskIntro[v.id]:'**'+v.title+'**. Файлы находятся в '+inline(folder)+'. Пример можно запустить отдельно от задания.'
   const body=rows.map(([key,value])=>'| '+cell(inline(key))+' | '+cell(value)+' |').join('\n')
   return '**'+label+'**\n\n'+intro+'\n\n| Запись | Как читать |\n|---|---|\n'+body
  })

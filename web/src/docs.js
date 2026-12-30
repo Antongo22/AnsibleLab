@@ -1,4 +1,6 @@
 import {setupSyntax} from './syntax-view.js'
+import {setupPractice} from './practice-view.js'
+import {demoSources} from './demo-sources.js'
 import {setupCompanion} from './companion.js'
 import './docs.css'
 import {locationLabel} from './syllabus.js'
@@ -50,7 +52,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
      <div id="docPage" tabindex="-1" aria-labelledby="slideTitle"></div>
     </div>
     <div class="d-foot">
-     ${button('docPractice',Code2,'К практике')}
+     ${button('docPractice',Code2,'К заданию')}
      ${button('docSyntaxQuick',Braces,'Разбор синтаксиса')}
      ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
@@ -71,6 +73,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   </dialog>`
 
  const syntax=setupSyntax({root,full,icon,esc,formatCode})
+ const practice=setupPractice({root,full,icon,esc,formatCode})
  $('docSyntaxQuick').title='Разбор синтаксиса (S)'
  $('docSyntaxQuick').onclick=()=>syntax.open(entry(),chapter().title)
  const companion=setupCompanion({root,icon,esc,md})
@@ -113,7 +116,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   }).join('\n')
  }
  function visual(v){
-  if(v.type==='syntax')return ''
+  if(v.type==='syntax'||v.type==='practice')return ''
   const widget=visuals.html(v)
   if(widget)return widget
   if(v.type==='flow')return `<ol class="d-flow">${v.steps.map(([symbol,name,detail])=>
@@ -123,10 +126,16 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
    return '<tr>'+row.map(value=>`<${tag}>${esc(value)}</${tag}>`).join('')+'</tr>'
   }).join('')}</table></div>`
   const demo=v.type==='demo'
-  return `<div class="d-code"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
-   ${demo?'Терминал · '+esc(v.location||locationLabel(entry().id,entry().key-1)):esc(v.name)}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
-   ${demo?`<pre>${v.commands.split('\n').map(line=>'<b>❯ </b>'+esc(line)).join('\n')}</pre>
-    <div class="d-out">Пример результата</div><pre>${esc(v.result)}</pre>`:`<pre>${formatCode(v.text)}</pre>`}
+  const files=demo&&demoSources[entry().id]
+  const commandLabel=demo?'Терминал · '+esc(v.location||locationLabel(entry().id,entry().key-1)):esc(v.name)
+  const label=files?`<select id="demoPick" aria-label="Команды и файлы примера">
+    <option value="">${commandLabel} · файлы</option>
+    ${Object.keys(files).map(name=>`<option>${esc(name)}</option>`).join('')}</select>`:commandLabel
+  return `<div class="d-code${files?' demo-files':''}"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
+   ${label}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
+   ${demo?`<div class="demo-output"><pre>${v.commands.split('\n').map(line=>'<b>❯ </b>'+esc(line)).join('\n')}</pre>
+    <div class="d-out">Пример результата</div><pre>${esc(v.result)}</pre></div>`:`<pre>${formatCode(v.text)}</pre>`}
+   ${files?'<pre class="demo-file" hidden></pre>':''}
    </div>`
  }
  function renderMenu(){
@@ -148,6 +157,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${sections[item.block].minutes} мин на блок</span>
+   ${item.id==='home'?'':'<button id="docDemo" title="Пример по теме (D)">Пример по теме</button>'}
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
   $('docClass').innerHTML=paced()?icon(BookOpenText,17)+'<span>Все темы</span>':
@@ -161,9 +171,10 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   $('docPresent').querySelector('span').textContent=presentLabel
   $('docPresent').title=presentLabel
   $('docPresent').setAttribute('aria-label',presentLabel)
-  $('docStepKeys').hidden=!['scene','walk'].includes(item.visual.type)
+  $('docStepKeys').hidden=!['scene','walk','practice'].includes(item.visual.type)
   root.querySelector('.d-breadcrumb').textContent=paced()?'Лекция · 90 мин':'Документация'
   if($('docDeep'))$('docDeep').onclick=()=>expandTopic(show)
+  if($('docDemo'))$('docDemo').onclick=()=>practice.open(item)
   return paced()?chapter().title+' · '+item.tab:item.tab+' · '+num(group.indexOf(item)+1)+' / '+num(group.length)
  }
  function render(){
@@ -189,19 +200,31 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
   syntax.attach($('docPage'),item)
+  practice.attach($('docPage'),item)
   $('docSyntaxQuick').hidden=item.visual.type==='syntax'
   visuals.attach(item.visual,lesson=>exit(true,lesson))
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
+  const picker=$('demoPick')
+  if(picker)picker.onchange=()=>{
+   const file=$('docPage').querySelector('.demo-file')
+   const content=demoSources[item.id][picker.value]
+   file.hidden=!content
+   $('docPage').querySelector('.demo-output').hidden=!!content
+   file.innerHTML=content?formatCode(content.trimEnd()):''
+   $('docCopy').title=content?'Скопировать файл':'Скопировать команды'
+   $('docCopy').setAttribute('aria-label',$('docCopy').title)
+   focus('docPage')
+  }
   if($('docCopy'))$('docCopy').onclick=async e=>{
    const el=e.currentTarget
    try{
-    await navigator.clipboard.writeText(item.visual.text||item.visual.commands)
+    await navigator.clipboard.writeText(picker?.value?demoSources[item.id][picker.value]:item.visual.text||item.visual.commands)
     el.innerHTML=icon(Check,17)
     setTimeout(()=>el.innerHTML=icon(Copy,17),1600)
    }catch{
     const range=document.createRange()
-    range.selectNodeContents(root.querySelector('.d-code pre'))
+    range.selectNodeContents($('docPage').querySelector(picker?.value?'.demo-file':'.d-code pre'))
     window.getSelection().removeAllRanges()
     window.getSelection().addRange(range)
     el.title='Текст выделен. Скопируй его вручную.'
@@ -213,7 +236,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   $('docLine').style.width=(pos+1)/pages.length*100+'%'
   $('docTheory').hidden=paced()||!/^\d+$/.test(item.id)
   const lesson=practiceNumber()
-  const label=lesson?'К практике '+num(lesson):'Итоги курса'
+  const label=lesson?'К заданию '+num(lesson):'Итоги курса'
   $('docPractice').querySelector('span').textContent=label
   $('docPractice').setAttribute('aria-label',label)
   document.title=item.title+' · AnsibleLab'
@@ -260,6 +283,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  function hide(){
   if(root.hidden)return
   syntax.close()
+  practice.close()
   companion.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
@@ -368,7 +392,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
-  if(syntax.key(e)||companion.key(e))return
+  if(syntax.key(e)||companion.key(e)||(!$('docDictionary').open&&practice.key(e)))return
   if(e.target.id==='vEdit'||e.target.tagName==='SELECT'){
    if(e.key==='Escape')focus('docPage')
    return
@@ -394,6 +418,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   else if(key==='Home')jump(0)
   else if(key==='End')jump(pages.length-1)
   else if(e.code==='KeyF')screen()
+  else if(e.code==='KeyD'&&$('docDemo'))$('docDemo').click()
   else if(e.code==='KeyS'){
    if($('docSyntaxQuick').hidden){
     const showCode=$('syntaxCode').hidden
