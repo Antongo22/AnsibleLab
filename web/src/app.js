@@ -2,6 +2,7 @@ import {parseLesson,readingSections} from './lesson.js'
 import './style.css'
 import {setupDocs} from './docs'
 import {setupEditorFiles} from './editor-files.js'
+import {setupEditorHelp} from './editor-help.js'
 import {course} from './course'
 import MarkdownIt from 'markdown-it'
 import {EditorState,RangeSetBuilder} from '@codemirror/state'
@@ -110,12 +111,14 @@ const jinja=ViewPlugin.fromClass(class {
  constructor(view){this.decorations=templateMarks(view)}
  update(u){if(u.docChanged||u.viewportChanged)this.decorations=templateMarks(u.view)}
 },{decorations:p=>p.decorations})
+const selectionHelp=setupEditorHelp({icon,esc})
 function stateFor(name){
  return EditorState.create({doc:lab.files[name],extensions:[
   lineNumbers(),highlightActiveLineGutter(),highlightActiveLine(),drawSelection(),history(),highlightSelectionMatches(),bracketMatching(),indentUnit.of('  '),
   name.endsWith('.cfg')?ini:name.endsWith('.yml')?yaml():jinja,syntaxHighlighting(highlight),
+  selectionHelp.extension(name),
   keymap.of([{key:'Mod-s',run(){save().catch(report);return true}},{key:'Mod-Enter',run(){start('run');return true}},...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
-  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,spellcheck:'false'}),
+  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':'selectionTip',spellcheck:'false'}),
   EditorView.updateListener.of(u=>{
    if(!u.docChanged)return
    lab.files[name]=u.state.doc.toString()
@@ -128,6 +131,7 @@ function stateFor(name){
 const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
 function switchFile(name){
  if(!Object.hasOwn(lab.files,name))return
+ selectionHelp.dismiss(editor)
  if(editor&&file)states[file]=editor.state
  file=name
  const state=states[name]||stateFor(name)
@@ -467,7 +471,7 @@ click('reset',()=>{
 document.addEventListener('click',event=>{if(!event.target.closest('#extra'))$('extras').hidden=true})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
-  if(editorFiles.dismiss())return
+  if(selectionHelp.dismiss(editor)||editorFiles.dismiss())return
   $('extras').hidden=true
   if(!$('modal').open){
    document.body.classList.remove('drawer')
