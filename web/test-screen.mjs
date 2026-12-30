@@ -7,7 +7,8 @@ import {full,lessonPlan} from './src/deck.js'
 const browser=await chromium.launch()
 const errors=[]
 try{
- const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'})
+ const [width,height]=(process.env.SCREEN_SIZE||'1280x720').split('x').map(Number)
+ const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
  page.on('pageerror',e=>errors.push(String(e)))
  await page.route('**/*',route=>{
   const request=route.request(),{pathname,origin}=new URL(request.url())
