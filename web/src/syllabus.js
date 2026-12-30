@@ -10,7 +10,7 @@ export const syllabus=[
  part('install','Установка и запуск',1),
  part('project','Учебный проект',1),
  part('yaml','Основы YAML',1),
- part('config','Настройки ansible.cfg',1),
+ part('config','Настройки ansible.cfg',4),
  part('inventory','Список узлов',1),
  part('adhoc','Ad-hoc команды',1),
  lab(1,'Плейбуки и модули'),lab(2),

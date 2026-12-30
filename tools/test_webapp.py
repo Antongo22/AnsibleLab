@@ -70,6 +70,8 @@ class TestUI(unittest.TestCase):
             web.api("start",{"lesson":"15","action":"test"})
         with self.assertRaises(web.Invalid):
             web.api("save",{"lesson":"15","files":{"../test":"test"}})
+        with self.assertRaises(web.Invalid):
+            self.launch(web.api("lesson",{"lesson":"01"}),"config")
 
     def test_real_ansible(self):
         info=web.api("lesson",{"lesson":"01"})
@@ -93,6 +95,66 @@ class TestUI(unittest.TestCase):
         self.assertEqual(web.passed(),["01"])
         web.api("save",dict(lesson="01",files=info["original"],revision=saved["revision"]))
         self.assertEqual(web.passed(),[])
+
+    def test_config_experiment(self):
+        lesson = web.api("lesson", {"lesson":"04"})
+        self.assertEqual(set(lesson["files"]), {"ansible.cfg", "main.yml"})
+        before = self.launch(lesson, "config", "04")
+        self.assertEqual(before["code"], 0, before["output"])
+        self.assertIn("forks = 5", before["output"])
+        self.assertIn("always = False", before["output"])
+        self.assertNotIn("+LOG=debug", before["output"])
+        service = Path("sandbox/work/04/service.env")
+        self.assertFalse(service.exists())
+        # The demo uses its own config even while the student's diff is off.
+        demo = self.launch(lesson, "demo", "04")
+        self.assertEqual(demo["code"], 0, demo["output"])
+        self.assertIn("+PORT=8080", demo["output"])
+        service.parent.mkdir(parents=True, exist_ok=True)
+        service.write_text("LOG=keep\n")
+        files = dict(lesson["files"])
+        files["ansible.cfg"] = "[defaults]\nforks = 3\n[diff]\nalways = True\n"
+        saved = web.api("save", dict(lesson="04", files=files, revision=lesson["revision"]))
+        after = self.launch(saved, "config", "04")
+        self.assertEqual(after["code"], 0, after["output"])
+        for line in ("forks = 3", "always = True", "-LOG=info", "+LOG=debug"):
+            self.assertIn(line, after["output"])
+        self.assertEqual(service.read_text(), "LOG=keep\n")
+        self.assertEqual(web.passed(), [])
+
+    def test_config_validation_and_credit(self):
+        files = web.api("solution", {"lesson":"04"})
+
+        def save_config(text):
+            info = web.api("lesson", {"lesson":"04"})
+            files["ansible.cfg"] = text
+            return web.api("save", dict(lesson="04", files=files, revision=info["revision"]))
+
+        for bad in ("forks = 2", "[defaults]\ninventory = other.yml", "[defaults]\nforks = 0",
+                    "[defaults]\nforks = 11", "[diff]\nalways = maybe"):
+            with self.subTest(config=bad):
+                result = self.launch(save_config(bad), "config", "04")
+                self.assertNotEqual(result["code"], 0, result["output"])
+                self.assertNotIn("Traceback", result["output"])
+        correct = "[defaults]\nforks = 2\n[diff]\nalways = True\n"
+        for bad in (correct.replace("2", "3"), "[defaults]\nforks = 2\n"):
+            self.assertNotEqual(self.launch(save_config(bad), "check", "04")["code"], 0)
+            self.assertEqual(web.passed(), [])
+        off = correct.replace("True", "False")
+        plain = self.launch(save_config(off), "run", "04", {"app_port":"9090"})
+        self.assertEqual(plain["code"], 0, plain["output"])
+        self.assertNotIn("+PORT=9090", plain["output"])
+        saved = save_config(correct)
+        run = self.launch(saved, "run", "04")
+        self.assertEqual(run["code"], 0, run["output"])
+        self.assertIn("-PORT=9090", run["output"])
+        self.assertIn("+PORT=8080", run["output"])
+        self.assertEqual(web.passed(), [])
+        checked = self.launch(saved, "check", "04")
+        self.assertEqual(checked["code"], 0, checked["output"])
+        self.assertEqual(web.passed(), ["04"])
+        save_config(off)
+        self.assertEqual(web.passed(), [])
 
     def test_completion_requires_current_files(self):
         for n in progress.IDS[:-1]:

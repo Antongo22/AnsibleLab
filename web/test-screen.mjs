@@ -19,7 +19,7 @@ try{
    assert.match(lesson,/^\d\d$/)
    const base='../starters/'+lesson+'/'
    const files=Object.fromEntries(readdirSync(base,{recursive:true}).sort()
-    .filter(name=>/\.(j2|yml)$/.test(name)).map(name=>[name,read(base+name,'utf8')]))
+    .filter(name=>/\.(j2|yml|cfg)$/.test(name)).map(name=>[name,read(base+name,'utf8')]))
    return route.fulfill({json:{text:read('../lessons/'+lesson+'.md','utf8'),files,original:files,hasSolution:true,outputs:{},revision:'a'}})
   }
   if(pathname==='/')return route.fulfill({path:'index.html'})
@@ -140,6 +140,11 @@ try{
   await page.locator('button.lesson').nth(n-1).click()
   await page.getByText('Урок '+id,{exact:true}).first().waitFor({timeout:3000})
   if(n===1)assert.ok(await page.locator('#filePicker').isHidden())
+  if(n===4){
+   assert.ok(await page.locator('#probeConfig').isVisible())
+   assert.equal(await page.locator('#fileTabs .active').getAttribute('title'),'ansible.cfg')
+   if(dir)await page.screenshot({path:dir+'/lesson-04.png'})
+  }
   const reading=page.locator('#reading')
   for(let tab=0;tab<3;tab++){
    await page.locator('#tabs button').nth(tab).click()

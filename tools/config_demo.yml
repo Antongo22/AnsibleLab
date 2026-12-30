@@ -1,0 +1,10 @@
+---
+- name: Опыт с ansible.cfg
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Предложить замену LOG=info на LOG=debug
+      ansible.builtin.lineinfile:
+        path: "{{ lab_dir }}/service.env"
+        regexp: '^LOG='
+        line: LOG=debug

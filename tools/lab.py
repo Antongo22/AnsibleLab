@@ -11,6 +11,7 @@ import yaml
 import servers
 import progress
 from checks import check, expect, ALTERNATE
+from lesson_config import lesson_env
 
 state = Path(".state")
 state.mkdir(mode=0o700,exist_ok=True)
@@ -18,7 +19,7 @@ lessons = sorted(Path("lessons").glob("*.md"))
 
 
 
-def play(n, path, folder, extra=None, dry=False, quiet=False):
+def play(n, path, folder, env, extra=None, *, action="run"):
     folder.mkdir(parents=True, exist_ok=True)
     if n == 4 and not (folder/"service.env").exists():
         (folder/"service.env").write_text("NAME=tasks\nPORT=3000\nLOG=info\n")
@@ -27,19 +28,28 @@ def play(n, path, folder, extra=None, dry=False, quiet=False):
     if n >= 10:
         servers.inventory()
     args = ["ansible-playbook","-i",inv,"--limit",targets,str(path)]
-    if dry:
+    if action == "plan":
         args += ["--check","--diff"]
+    elif action == "config":
+        args += ["--check"]  # Let [diff] always decide whether to print the diff.
+    capture = action in ("check", "config")
     args += ["-e",json.dumps(dict(extra or {}, lab_dir=str(folder.resolve())))]
     with tempfile.TemporaryDirectory(dir=state) as d:
         report = Path(d).resolve()/"report.json"
-        result = sp.run(args,env=dict(os.environ,LAB_REPORT=str(report)),
-                        stdout=sp.PIPE if quiet else None,stderr=sp.STDOUT if quiet else None,text=True)
+        result = sp.run(args,env=dict(env,LAB_REPORT=str(report)),
+                        stdout=sp.PIPE if capture else None,stderr=sp.STDOUT if capture else None,text=True)
         if result.returncode or not report.exists():
-            if quiet:
+            if capture:
                 print(result.stdout)
             raise ValueError("Ansible не завершил сценарий. Найди первую ошибку выше. Для SSH проверь ./lab up")
         data = json.loads(report.read_text())
         expect(data["totals"],"Плейбук не затронул ни одного узла. Проверь hosts.")
+        if action == "config":
+            # Show only the changed lines from Ansible's own diff and the real recap.
+            for line in result.stdout.splitlines():
+                if line.startswith(("-LOG=", "+LOG=")):
+                    print(line)
+            print(f"changed={data['totals']['localhost']['changed']}   •   прогноз без записи")
         return data
 
 
@@ -72,11 +82,11 @@ def verify(n, file):
     if n == 15:
         expect(str(doc[0].get("serial"))=="1" and doc[0].get("any_errors_fatal") is True,
                "Укажи serial: 1 и any_errors_fatal: true в play.")
-    with tempfile.TemporaryDirectory(dir=state) as temp:
+    with lesson_env(n, file.parent, grading=True) as env, tempfile.TemporaryDirectory(dir=state) as temp:
         folder = Path(temp)
         def run(label, alt=False, repeat=False):
             print("  → "+label,flush=True)
-            data = play(n,file,folder,ALTERNATE[n] if alt else {},quiet=True)
+            data = play(n,file,folder,env,ALTERNATE[n] if alt else {},action="check")
             check(n,folder,data,alt)
             if n == 8:
                 ran = any(event["handler"] and event["module"] == "copy" for event in data["events"])
@@ -98,7 +108,7 @@ def verify(n, file):
 
 def main():
     parser = argparse.ArgumentParser(description="AnsibleLab • учебная мастерская")
-    parser.add_argument("action",nargs="?",default="list",choices="list learn hint run plan check demo diff up down status ssh ansible doctor test".split())
+    parser.add_argument("action",nargs="?",default="list",choices="list learn hint run plan config check demo diff up down status ssh ansible doctor test".split())
     parser.add_argument("number",nargs="?")
     parser.add_argument("-e",action="append",default=[],metavar="name=value")
     if sys.argv[1:2] == ["ansible"]:
@@ -149,6 +159,11 @@ def main():
                 w=student/f.relative_to(answer)
                 print("".join(difflib.unified_diff(w.read_text().splitlines(True) if w.exists() else [],
                            f.read_text().splitlines(True),str(w),str(f))),end="")
+    elif action=="config":
+        expect(n == 4 and not args.e, "Для опыта используй ./lab config 4 без дополнительных параметров.")
+        with lesson_env(n, student) as env, tempfile.TemporaryDirectory(dir=state) as temp:
+            env = dict(env, ANSIBLE_NOCOLOR="1")
+            play(n,Path("tools/config_demo.yml"),Path(temp),env,action="config")
     elif action=="check":
         files = progress.snapshot(id)
         progress.stamp(id).unlink(missing_ok=True)
@@ -165,7 +180,8 @@ def main():
         root=answer if action=="demo" else student
         folder=Path("sandbox")/("demo" if action=="demo" else "work")/id
         print(f"{root}/main.yml   →   {folder if n<=9 else 'blue + green'}",flush=True)
-        play(n,root/"main.yml",folder,extra,action=="plan")
+        with lesson_env(n, root) as env:
+            play(n,root/"main.yml",folder,env,extra,action=action)
 
 
 if __name__=="__main__":

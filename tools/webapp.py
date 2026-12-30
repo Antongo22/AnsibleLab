@@ -2,7 +2,7 @@
 import argparse
 import errno
 import fcntl
-from progress import passed, stamp, IDS
+from progress import passed, stamp, lesson_files, IDS
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -27,9 +27,7 @@ LOCK = threading.RLock()
 JOB = None
 STATIC = Path("web/dist")
 LESSONS = {f.stem: f for f in Path("lessons").glob("[0-9][0-9].md")}
-FILES = {n: sorted(str(p.relative_to(Path("starters")/n))
-                   for p in (Path("starters")/n).rglob("*")
-                   if p.suffix in {".yml", ".j2"} and p.is_file()) for n in LESSONS}
+FILES = {n: lesson_files(n) for n in LESSONS}
 ACTIONS = {"run", "plan", "demo", "check", "up", "down"}
 OUTPUTS = {"02":["hello.txt"], "03":["app/config.env"], "04":["service.env"],
            "05":["api.port","mail.port","web.port","jobs.port"],"06":["service.conf"],
@@ -200,7 +198,8 @@ def api(path, data):
         require(not JOB or JOB.code is not None, "Дождись завершения текущего запуска.")
         if path=="save":
             return dict(revision=save(n,data),passed=passed())
-        require(path=="start" and data.get("action") in ACTIONS)
+        require(path=="start" and (data.get("action") in ACTIONS or
+                                   (data.get("action")=="config" and n=="04")))
         require(data.get("revision")==revision(read_files("work",n)), "Файлы изменились на диске. Обнови страницу перед запуском.")
         if data["action"]=="demo":
             require(has_solution)

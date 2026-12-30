@@ -9,18 +9,19 @@ IDS = tuple(f"{i:02}" for i in range(1, 16))
 LIMIT = 131072
 
 
-def paths(n):
+def lesson_files(n):
     base = Path("starters") / n
-    names = [str(Path("work") / n / p.relative_to(base)) for p in sorted(base.rglob("*"))
-             if p.suffix in (".yml", ".j2") and p.is_file()]
-    expect(f"work/{n}/main.yml" in names, f"Нет заготовки для урока {n}")
+    names = [str(p.relative_to(base)) for p in sorted(base.rglob("*"))
+             if p.is_file() and (p.suffix in (".yml", ".j2") or p.name == "ansible.cfg")]
+    expect("main.yml" in names, f"Нет заготовки для урока {n}")
     return names
 
 
 def snapshot(n):
     result = {}
-    for name in paths(n):
-        p = Path(name)
+    for relative in lesson_files(n):
+        p = Path("work") / n / relative
+        name = str(p)
         expect(p.resolve() == p.absolute() and p.is_file(), f"Проверь файл {name}")
         expect(p.stat().st_size <= LIMIT, f"{name} больше 128 КБ")
         result[name] = p.read_bytes()

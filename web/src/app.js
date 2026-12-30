@@ -9,7 +9,7 @@ import {Decoration,ViewPlugin,EditorView,keymap,lineNumbers,highlightActiveLine,
 import {history,defaultKeymap,historyKeymap,indentWithTab} from '@codemirror/commands'
 import {highlightSelectionMatches,searchKeymap} from '@codemirror/search'
 import {yaml} from '@codemirror/lang-yaml'
-import {syntaxHighlighting,HighlightStyle,indentUnit,bracketMatching} from '@codemirror/language'
+import {syntaxHighlighting,HighlightStyle,indentUnit,bracketMatching,StreamLanguage} from '@codemirror/language'
 import {tags} from '@lezer/highlight'
 import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Server,Code2,ExternalLink,CircleAlert,Info,Monitor,CheckCheck} from 'lucide'
 
@@ -94,6 +94,18 @@ function templateMarks(view){
  }
  return builder.finish()
 }
+const ini=StreamLanguage.define({
+ token(stream){
+  if(stream.eatSpace())return null
+  if(stream.match(/^[#;].*/))return 'comment'
+  if(stream.match(/^\[[^\]]+\]/))return 'keyword'
+  if(stream.match(/^\w+(?=\s*=)/))return 'propertyName'
+  if(stream.match(/^\d+/))return 'number'
+  if(stream.match(/^(true|false)\b/i))return 'bool'
+  stream.next()
+  return null
+ }
+})
 const jinja=ViewPlugin.fromClass(class {
  constructor(view){this.decorations=templateMarks(view)}
  update(u){if(u.docChanged||u.viewportChanged)this.decorations=templateMarks(u.view)}
@@ -101,7 +113,7 @@ const jinja=ViewPlugin.fromClass(class {
 function stateFor(name){
  return EditorState.create({doc:lab.files[name],extensions:[
   lineNumbers(),highlightActiveLineGutter(),highlightActiveLine(),drawSelection(),history(),highlightSelectionMatches(),bracketMatching(),indentUnit.of('  '),
-  name.endsWith('.yml')?yaml():jinja,syntaxHighlighting(highlight),
+  name.endsWith('.cfg')?ini:name.endsWith('.yml')?yaml():jinja,syntaxHighlighting(highlight),
   keymap.of([{key:'Mod-s',run(){save().catch(report);return true}},{key:'Mod-Enter',run(){start('run');return true}},...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
   EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,spellcheck:'false'}),
   EditorView.updateListener.of(u=>{
@@ -122,7 +134,8 @@ function switchFile(name){
  if(!editor)editor=new EditorView({state,parent:$('editor')})
  else editor.setState(state)
  editorFiles.activate(name)
- $('type').textContent=name.endsWith('.j2')?'Jinja2':'YAML'
+ $('configBar').hidden=name!=='ansible.cfg'
+ $('type').textContent=name.endsWith('.cfg')?'INI':name.endsWith('.j2')?'Jinja2':'YAML'
 }
 const dirty=()=>lab&&JSON.stringify(lab.files)!==lab.saved
 function updateSaved(){
@@ -231,7 +244,9 @@ function present(){
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
  renderNav();renderReading();file=null;states={}
  editorFiles.setFiles(Object.keys(lab.files))
- switchFile(({6:'templates/service.j2',9:'roles/banner/defaults/main.yml',11:'host_vars/green.yml',13:'templates/nginx.conf.j2'})[n]||'main.yml')
+ const first=({4:'ansible.cfg',6:'templates/service.j2',9:'roles/banner/defaults/main.yml',11:'host_vars/green.yml',13:'templates/nginx.conf.j2'})[n]
+ switchFile(Object.hasOwn(lab.files,first)?first:'main.yml')
+ if(n===4&&!Object.hasOwn(lab.files,'ansible.cfg'))notice('Для работы с ansible.cfg перезапусти ./lab web и обнови страницу.')
  updateSaved()
  lastOutput='';finalMessage='';params={};refreshMenu();displayConsole(0);paintOutput()
 }
@@ -263,9 +278,11 @@ function validIndex(v){return +v>=1&&+v<=15&&Number.isInteger(+v)?+v:null}
 
 function refreshMenu(){
  html('extras',[
+  ...(n===4&&Object.hasOwn(lab.files,'ansible.cfg')?[[icon(Settings2,16),'Опыт с ansible.cfg','config']]:[]),
   [ScrollIcon(),'План изменений','plan'],
   [icon(Settings2,16),'Параметры запуска'+(Object.keys(params).length?' • '+Object.keys(params).length:''),'params']
  ].map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
+ if(n===4)click('opt-config',()=>start('config'))
  click('opt-plan',()=>start('plan'))
  click('opt-params',()=>{
   modal('Параметры запуска','<p>По одной переменной на строку. Параметры действуют для запуска и плана до смены урока. У проверки свои входные данные.</p><textarea id="vars" spellcheck="false" rows="6" placeholder="release=v2&#10;app_port=9000"></textarea><button class="primary" id="setVars">Применить</button>')
@@ -296,7 +313,7 @@ function displayConsole(mode){
  }
 }
 function paintOutput(){
- const colors=line=>/^(ok:|✓|.*SUCCESS)|Лаборатория запущена/.test(line)?'green':/failed|fatal:|ERROR|^✗/.test(line)&&!line.includes('failed=0')?'red':line.startsWith('changed:')?'yellow':/^(PLAY|TASK)/.test(line)?'sky':''
+ const colors=line=>/^(ok:|✓|.*SUCCESS|\+LOG=)|Лаборатория запущена/.test(line)?'green':/failed|fatal:|ERROR|^✗|^-LOG=/.test(line)&&!line.includes('failed=0')?'red':line.startsWith('changed:')?'yellow':/^(PLAY|TASK)/.test(line)?'sky':''
  html('output',lastOutput?lastOutput.split('\n').map(l=>`<span class="${colors(l)}">${esc(l)}</span>`).join('\n'):
  `<div class="prompt"><span>❯</span> ${busy?'Выполняется…':'Готов к запуску'} <b></b></div>`)
  html('result',finalMessage)
@@ -307,11 +324,11 @@ function buttons(){
  html('run',busy?icon(Square,15)+'Остановить':icon(Play,16)+'Запустить')
  html('check',icon(CircleCheck,17)+'Проверить')
  $('run').classList.toggle('stop',busy)
- $('submit').disabled=$('check').disabled=$('reset').disabled=$('extra').disabled=busy
+ $('probeConfig').disabled=$('submit').disabled=$('check').disabled=$('reset').disabled=$('extra').disabled=busy
  $('run').disabled=busy&&!job
  $('editor').inert=busy
 }
-const labels={run:'Запуск',demo:'Эталон',check:'Проверка',plan:'План изменений',up:'Запуск серверов',down:'Удаление серверов'}
+const labels={run:'Запуск',config:'Опыт с ansible.cfg',demo:'Эталон',check:'Проверка',plan:'План изменений',up:'Запуск серверов',down:'Удаление серверов'}
 async function sync(){
  const state=await api('state')
  progress=state.passed;hosts=state.hosts;completed=state.completed
@@ -415,6 +432,8 @@ const icons={menu:PanelLeft,right:ChevronRight,previous:ChevronLeft,reset:Rotate
 for(const [id,svg] of Object.entries(icons))html(id,icon(svg,id==='right'?15:18))
 html('terminalTab',icon(SquareTerminal,16)+'Терминал')
 html('artifactsTab',icon(FolderOpen,16)+'Файлы')
+html('probeConfig',icon(Settings2,16)+'Опыт с ansible.cfg')
+click('probeConfig',()=>start('config'))
 $('guide').setAttribute('aria-label','Справочник')
 html('guide',icon(BookOpen,17)+'<span>Справочник</span>')
 buttons()

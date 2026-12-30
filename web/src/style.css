@@ -151,7 +151,13 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
  #fileTabs .file-dir{display:block;color:#9daecc;font-size:11px;text-align:left}
  #fileMenu button{font-size:12px;gap:7px;padding-inline:7px}
 }
-#editor{min-height:0;overflow:hidden}
+.source{display:flex;flex-direction:column;min-height:0}
+#editor{flex:1;min-height:0;overflow:hidden}
+#configBar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--rim);font-size:12px;color:#aab8d2}
+#probeConfig{background:#263b61;color:#c5daff;border:1px solid #405b88;border-radius:7px;padding:8px 12px;font-size:13px}
+#probeConfig:hover:not(:disabled){background:#304c7a;color:white}
+#ide:has(#configBar:not([hidden])){--console:min(230px,38%)}
+@container(max-width:455px){#configBar span{display:none}}
 .cm-editor{height:100%;font-size:clamp(13px,1.03vw,16px);color:#e2e8fa}
 #editor .cm-scroller{font-family:var(--mono);line-height:1.82;scrollbar-color:#394763 transparent;scrollbar-width:thin}
 #editor .cm-content{padding:20px 0 36px;caret-color:#89aeff}
@@ -178,6 +184,7 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 #extras{position:absolute;bottom:60px;left:min(48%,265px);background:#242f44;z-index:10;padding:5px;border:1px solid #40516a;border-radius:10px;box-shadow:0 8px 20px #0003}
 #extras button{display:flex;width:100%;justify-content:flex-start;padding:0 12px}
 #extras button:hover{background:#34425e}
+@container(max-width:520px){#extras{right:12px;left:auto;width:max-content}}
 #grip{height:9px;position:relative;top:-4px;cursor:row-resize;z-index:3;background:linear-gradient(transparent 4px,var(--rim) 4px,var(--rim) 5px,transparent 5px)}
 #grip:before{width:30px;height:3px;background:#465571}
 .consolebar{padding-left:20px;gap:4px;background:#141c2c}

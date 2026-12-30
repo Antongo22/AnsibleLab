@@ -46,11 +46,11 @@ export const foundationTopics={
   'Число одновременных исполнителей задано в ansible.cfg. Сравним его со значением, которое Ansible получил при конкретном запуске.',
   ['dump','Вывести настройки Ansible'],
   ['--only-changed','Оставить явно заданные настройки'],
-  ['ANSIBLE_FORKS=2','Задать два процесса для команды'],
+  ['ANSIBLE_FORKS=2','Ограничить число процессов двумя на один запуск'],
   'В терминале имя и значение переменной окружения пишутся без пробелов вокруг знака равенства. Если поставить такую пару перед командой, она действует один запуск. Внутри ansible.cfg пробелы вокруг = допустимы.',
-  'Проверь, откуда взялось число',
-  'Изменится ли forks в файле после запуска с ANSIBLE_FORKS=2?',
-  'Нет. Пара перед командой задаёт значение только на время её работы. Следующий обычный запуск снова возьмёт число из файла.'],
+  'Что меняет ansible.cfg',
+  'Доказывают ли знаки минус и плюс, что файл изменился?',
+  'В этом опыте нет. Режим --check показывает прогноз. При обычном запуске те же строки могут сопровождать запись.'],
  inventory:[
   'Как сужается список целей',
   'Плейбук hello.yml выбирает группу web. Дополнительными параметрами можно проверить выбор и оставить для запуска только одного участника.',
@@ -247,21 +247,21 @@ export const foundationDemos={
   ]
  },
  config:{
-  lead:'В файле указано forks = 5. Какое число увидит Ansible? Сравни обычный вызов и команду с настройкой окружения.',
-  notes:'Параметр forks ограничивает число одновременно работающих процессов. Команда ansible-config dump показывает значения, а --only-changed оставляет явно заданные настройки.',
+  lead:'Ansible предлагает заменить LOG=info на LOG=debug. При каких настройках в отчёте видны обе строки?',
+  notes:'В уроке 04 «…» → «Опыт с ansible.cfg» запускает эту же проверку на localhost. Каждый раз Ansible читает временный файл в режиме прогноза --check. Здесь changed=1 означает, что одна задача изменила бы файл.',
   cases:[
-   {label:'Из файла',name:'ansible.cfg и команда просмотра',
-    code:'[defaults]\nforks = 5\n\nansible-config dump --only-changed',mark:[2,4],
-    out:'DEFAULT_FORKS(…/ansible.cfg) = 5',
-    why:'В скобках виден источник. Здесь это путь к файлу ansible.cfg, сокращённый на слайде.'},
-   {label:'С переменной',name:'Тот же файл и временное значение',
-    code:'[defaults]\nforks = 5\n\nANSIBLE_FORKS=2 ansible-config dump --only-changed',mark:[2,4],
-    out:'DEFAULT_FORKS(env: ANSIBLE_FORKS) = 2',
-    why:'Пометка env указывает на переменную окружения. Её значение важнее настройки файла.'},
-   {label:'Ещё раз',name:'Два вызова подряд в той же папке',
-    code:'[defaults]\nforks = 5\n\nANSIBLE_FORKS=2 ansible-config dump --only-changed\nansible-config dump --only-changed',mark:[4,5],
-    out:'DEFAULT_FORKS(env: ANSIBLE_FORKS) = 2\nDEFAULT_FORKS(…/ansible.cfg) = 5',
-    why:'Присваивание перед первой командой действует только для неё. Следующая снова читает 5.'}
+   {label:'Без настроек',name:'work/04/ansible.cfg',
+    code:'# Настройки Ansible для урока 04. Это файл INI.',command:'./lab config 4',mark:[1],
+    out:'forks = 5    always = False\nchanged=1',
+    why:'Строку с # Ansible пропускает. По умолчанию разрешено до пяти рабочих процессов, а разница между строками скрыта.'},
+   {label:'Свой лимит',name:'work/04/ansible.cfg',
+    code:'[defaults]\nforks = 3\n\n[diff]\nalways = False',command:'./lab config 4',mark:[1,2],
+    out:'forks = 3    always = False\nchanged=1',
+    why:'В разделе [defaults] лимит forks стал равен трём. Для одного узла хватает одного процесса. В разделе [diff] показ разницы пока выключен.'},
+   {label:'Показать разницу',name:'work/04/ansible.cfg',
+    code:'[defaults]\nforks = 3\n\n[diff]\nalways = True',command:'./lab config 4',mark:[4,5],
+    out:'forks = 3    always = True\n-LOG=info\n+LOG=debug\nchanged=1',
+    why:'В разделе [diff] значение True включает показ разницы. Минус отмечает старую строку, плюс — предложенную замену.'}
   ]
  },
  inventory:{

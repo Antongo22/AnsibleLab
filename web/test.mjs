@@ -17,7 +17,7 @@ let passed=[], runs=0
 const solutions=[]
 function files(root,id){
  const dir='../'+root+'/'+id+'/'
- return Object.fromEntries(readdirSync(dir,{recursive:true}).sort().filter(f=>/\.(j2|yml)$/.test(f)).map(f=>[f,read(dir+f)]))
+ return Object.fromEntries(readdirSync(dir,{recursive:true}).sort().filter(f=>/\.(j2|yml|cfg)$/.test(f)).map(f=>[f,read(dir+f)]))
 }
 w.fetch=async (path,options)=>{
  const req=JSON.parse(options.body),id=req.lesson
@@ -28,6 +28,11 @@ w.fetch=async (path,options)=>{
  case '/api/solution':solutions.push(id);result=files('solutions',id);break
  case '/api/guide':result={text:read('../GUIDE.md')};break
  case '/api/start':
+  if(req.action==='config'){
+   assert.equal(id,'04')
+   result={id:'cfg',action:'config',lesson:id,output:'forks = 5    always = False\nchanged=1',code:0}
+   break
+  }
   runs++
   result={id:'job',action:req.action,lesson:id,output:'ok: [localhost]',code:0}
   if(req.action==='check')passed=[id]
@@ -61,6 +66,20 @@ try {
   assert.ok(d.querySelector('.self-check')&&!$('answer'))
   assert.ok($('docExample')&&$('docMistake')&&$('docSyntax'))
   const id=String(i+1).padStart(2,'0')
+  assert.equal(!!$('opt-config'),id==='04')
+  assert.equal($('configBar').hidden,id!=='04')
+  if(id==='04'){
+   assert.equal($('type').textContent,'INI')
+   assert.equal($('fileTabs').querySelector('.active').title,'ansible.cfg')
+   $('probeConfig').click()
+   await delay(20)
+   assert.match($('output').textContent,/\.\/lab config 4/)
+   assert.match($('output').textContent,/always = False/)
+   assert.equal($('count').textContent,'1 / 15')
+   $('fileTabs').querySelector('[title="main.yml"]').click()
+   assert.ok($('configBar').hidden)
+   assert.equal($('type').textContent,'YAML')
+  }
   const syntax=full.find(p=>p.id===id&&p.key===7).visual
   const draft=$('editor').textContent
   $('docSyntax').click()

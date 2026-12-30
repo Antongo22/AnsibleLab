@@ -50,6 +50,7 @@ def main():
             for n in range(1, 16):
                 reject(n)
             # Correct-looking results with errors that a text-only comparison would miss.
+            shutil.copy2(path / "solutions/04/ansible.cfg", path / "work/04/ansible.cfg")
             for n, before, after, reason in [
                 (3, '"0755"', '"0700"', "Права app"),
                 (4, "'^PORT='", "'PORT='", "DB_PORT"),
