@@ -273,7 +273,8 @@ async function go(index,initial=false){
  }catch(err){report(err)}finally{loading=false;$('editor').inert=false}
 }
 function historyPush(index){window.history.pushState(null,'','#'+num(index))}
-const docs=setupDocs({icon,esc,md,current:()=>n,openLesson:go,progress:()=>progress,results:()=>showSubmission().catch(report)})
+const docs=setupDocs({icon,esc,md,current:()=>n,openLesson:go,progress:()=>progress,
+ loadSolution:lesson=>api('solution',{lesson}),results:()=>showSubmission().catch(report)})
 window.onpopstate=()=>{
  if(!docs.fromURL())go(validIndex(location.hash.slice(1))||1,true)
 }

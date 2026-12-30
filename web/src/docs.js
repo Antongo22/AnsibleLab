@@ -2,6 +2,7 @@ import {setupSyntax} from './syntax-view.js'
 import {setupPractice} from './practice-view.js'
 import {demoSources} from './demo-sources.js'
 import {setupCompanion} from './companion.js'
+import {setupReading} from './reading-view.js'
 import './docs.css'
 import {locationLabel} from './syllabus.js'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
@@ -14,7 +15,7 @@ import {Braces,BookA,Clock3,Presentation,BookOpenText,Maximize,Minimize,PanelLef
 const symbols={laptop:Laptop,server:Server,list:ListTree,code:Code2,file:FileText,terminal:SquareTerminal,check:CircleCheck,network:Network,bell:Bell,user:User,lock:Lock,play:Play}
 const num=i=>String(i).padStart(2,'0')
 
-export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
+export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadSolution}){
  const $=id=>document.getElementById(id)
  const root=$('docs'),open=$('openDocs')
  const button=(id,svg,label,cls='')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(svg,18)}<span>${label}</span></button>`
@@ -53,6 +54,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К заданию')}
+     ${button('docBash',SquareTerminal,'Код и Bash')}
      ${button('docSyntaxQuick',Braces,'Разбор синтаксиса')}
      ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
@@ -77,6 +79,9 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  $('docSyntaxQuick').title='Разбор синтаксиса (S)'
  $('docSyntaxQuick').onclick=()=>syntax.open(entry(),chapter().title)
  const companion=setupCompanion({root,icon,esc,md})
+ const reading=setupReading({root,icon,esc,formatCode,loadSolution})
+ $('docBash').title='Построчный разбор с примерами на Bash (B)'
+ $('docBash').onclick=()=>reading.open(entry().id)
  $('docTheory').onclick=()=>companion.open(entry().lesson)
  const normalize=text=>text.toLowerCase().replaceAll('ё','е')
  const dictionary=terms.map(([name,definition,keys])=>({
@@ -235,6 +240,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   $('docNext').disabled=pos===pages.length-1
   $('docLine').style.width=(pos+1)/pages.length*100+'%'
   $('docTheory').hidden=paced()||!/^\d+$/.test(item.id)
+  $('docBash').hidden=!/^\d+$/.test(item.id)
   const lesson=practiceNumber()
   const label=lesson?'К заданию '+num(lesson):'Итоги курса'
   $('docPractice').querySelector('span').textContent=label
@@ -263,6 +269,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  }
  function display(list,i,present,push=false){
   if(!list[i])return
+  reading.close()
   if(root.hidden){
    returnTo=document.activeElement
    for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=true
@@ -285,6 +292,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   syntax.close()
   practice.close()
   companion.close()
+  reading.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
   root.hidden=true
@@ -392,7 +400,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
-  if(syntax.key(e)||companion.key(e)||(!$('docDictionary').open&&practice.key(e)))return
+  if(reading.key(e)||syntax.key(e)||companion.key(e)||(!$('docDictionary').open&&practice.key(e)))return
   if(e.target.id==='vEdit'||e.target.tagName==='SELECT'){
    if(e.key==='Escape')focus('docPage')
    return
@@ -419,6 +427,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results}){
   else if(key==='End')jump(pages.length-1)
   else if(e.code==='KeyF')screen()
   else if(e.code==='KeyD'&&$('docDemo'))$('docDemo').click()
+  else if(e.code==='KeyB'&&!$('docBash').hidden)$('docBash').click()
   else if(e.code==='KeyS'){
    if($('docSyntaxQuick').hidden){
     const showCode=$('syntaxCode').hidden

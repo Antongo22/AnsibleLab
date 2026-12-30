@@ -3,23 +3,30 @@ import assert from 'node:assert/strict'
 import {readFileSync as read, readdirSync, mkdirSync} from 'node:fs'
 import {chromium} from 'playwright-core'
 import {full,lessonPlan} from './src/deck.js'
+import {checkReading} from './test-reading-screen.mjs'
 
 const browser=await chromium.launch()
 const errors=[]
 try{
  const [width,height]=(process.env.SCREEN_SIZE||'1280x720').split('x').map(Number)
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
+ const solutionRequests=[]
  page.on('pageerror',e=>errors.push(String(e)))
  await page.route('**/*',route=>{
   const request=route.request(),{pathname,origin}=new URL(request.url())
   if(origin!=='https://lab.invalid')return route.abort()
   if(pathname==='/api/state')return route.fulfill({json:{hosts:{},passed:[]}})
-  if(pathname==='/api/lesson'){
+  if(pathname==='/api/lesson'||pathname==='/api/solution'){
    const {lesson}=request.postDataJSON()
    assert.match(lesson,/^\d\d$/)
-   const base='../starters/'+lesson+'/'
+   const solution=pathname==='/api/solution'
+   const base=(solution?'../solutions/':'../starters/')+lesson+'/'
    const files=Object.fromEntries(readdirSync(base,{recursive:true}).sort()
     .filter(name=>/\.(j2|yml|cfg)$/.test(name)).map(name=>[name,read(base+name,'utf8')]))
+   if(solution){
+    solutionRequests.push(lesson)
+    return route.fulfill({json:files})
+   }
    return route.fulfill({json:{text:read('../lessons/'+lesson+'.md','utf8'),files,original:files,hasSolution:true,outputs:{},revision:'a'}})
   }
   if(pathname==='/')return route.fulfill({path:'index.html'})
@@ -33,7 +40,7 @@ try{
   await page.goto('https://lab.invalid/#'+hash)
   await page.locator('#slideTitle').waitFor({timeout:5000})
   await page.evaluate(()=>document.fonts.ready)
-  const report=await page.evaluate(({total,hash})=>{
+  const report=await page.evaluate(({total,hash,topics})=>{
    const $=id=>document.getElementById(id)
    const failures=[],gaps=new Map(),theory=new Set()
    const check=()=>{
@@ -83,6 +90,7 @@ try{
      states++
     }
     if(!location.hash.startsWith('#'+hash+'/')||Number($('docCounter').querySelector('b').textContent)!==i+1)failures.push(location.hash)
+    if($('docBash').hidden===/^\d\d$/.test(topics[i]))failures.push(location.hash+' Bash button')
     inspect()
     if($('docPage').querySelector('[data-case]'))demo($('docPage'),inspect)
     if($('docDemo')){
@@ -130,10 +138,11 @@ try{
    }
    if(!$('docNext').disabled||hash==='show'&&theory.size!==15)failures.push('missing pages')
    return {failures,states,syntaxViews,variants,files,gaps:[...gaps]}
-  },{total:pages.length,hash})
+  },{total:pages.length,hash,topics:pages.map(item=>item.id)})
   console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
   errors.push(...report.failures,...report.gaps)
  }
+ await checkReading(page,solutionRequests,dir)
  await page.goto('https://lab.invalid/#01')
  const content=page.locator('#editor .cm-content')
  const help=page.locator('#editorHelp')

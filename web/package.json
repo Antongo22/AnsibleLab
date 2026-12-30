@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --loader:.md=text --loader:.yml=text --loader:.cfg=text --loader:.j2=text --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node syntax-material.mjs --check && node test-help.mjs && node test.mjs && node test-docs.mjs",
+    "test": "node syntax-material.mjs --check && node test-help.mjs && node test-reading.mjs && node test.mjs && node test-docs.mjs",
     "test:screen": "node test-screen.mjs",
     "syntax": "node syntax-material.mjs --write"
   },
