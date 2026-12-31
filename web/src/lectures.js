@@ -1,3 +1,4 @@
+import {nodeCases} from './node-vars.js'
 import {lessonOutputs} from './lesson-outputs.js'
 import {slide,flow,table,code,demo} from './slide.js'
 
@@ -220,21 +221,25 @@ slide('Проверяем соединение по частям',
  'Доказывает ли pong, что сайт уже доступен?', 'Нет. Подключение Ansible работает, но для сайта нужен отдельный HTTP-запрос.')
 ],
 [
-slide('Общие настройки и исключения',
- 'Вес задаёт долю запросов, которую можно направить на сервер. Подготовим файлы для двух узлов с разными весами.',
- table(['Источник','region','weight'],['Группа web','classroom','10'],['Узел blue','classroom','10'],['Узел green','classroom','30']),
- 'Веса 10 и 30 задают отношение один к трём. В этом упражнении программа распределения запросов не запущена. Мы готовим её настройки. Для каждого имени Ansible отдельно выбирает значение группы или более точное значение узла.',
- 'Что нужно хранить в host_vars/green.yml?', 'Только отличающееся поле. Общие значения уже доступны узлу.'),
-slide('Как Ansible находит переменные',
- 'В group_vars ищем файл с именем группы, в host_vars — узла. В уроке 11 оба каталога лежат рядом с main.yml.',
- code('Пример другой настройки',`# group_vars/web.yml
-region: classroom
-workers: 2
-
-# host_vars/green.yml
-workers: 4`),
- 'Строки с # здесь подписывают два отдельных файла. Параметр workers задаёт число рабочих процессов. Узел green получит от группы регион classroom и заменит только workers. В задаче достаточно обратиться к переменной по её имени.',
- 'Какое значение workers увидит blue?', 'Два. Для blue отдельное значение в примере не задано.'),
+slide('Как Ansible выбирает вес?',
+ 'Строка hosts: web выбирает blue и green из inventory. Почему при общем весе 10 в файл на green попадает 30?',
+ {type:'nodeVars'},nodeCases[1].notes,
+ 'В группу web добавили red без своего файла. Что он получит без -e?',
+ 'У red будут REGION=classroom и WEIGHT=10 из group_vars/web.yml. Настройки green.yml относятся только к green.'),
+slide('Где Ansible ищет переменные',
+ 'В inventory есть группа web и узлы blue и green. Группа даёт имя файлу web.yml, а для настроек узла green понадобится green.yml.',
+ code('Папки урока 11',`AnsibleLab/
+├── .state/
+│   └── hosts.yml      # web объединяет blue и green
+└── work/11/
+    ├── main.yml       # hosts: web
+    ├── group_vars/
+    │   └── web.yml    # для всей группы
+    └── host_vars/
+        └── green.yml  # только для green`),
+ 'Параметр -i .state/hosts.yml указывает на inventory. Ansible сам ищет group_vars и host_vars рядом с inventory и рядом с плейбуком. В уроке папки лежат у main.yml. В файлах сразу пишем ключи и значения без секции vars.',
+ 'Если IP и порт green изменятся, как назвать файл узла?',
+ 'По-прежнему green.yml. Ansible сопоставляет имя файла с inventory_hostname. IP, порт и ответ команды hostname на выбор файла не влияют.'),
 slide('Переопределение на один запуск',
  'В region.env на обоих узлах был регион classroom. Параметр -e меняет регион на test. Какие значения веса останутся?',
  demo(lessonOutputs['11']),

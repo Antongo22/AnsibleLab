@@ -33,7 +33,7 @@ export function targetPanel(v,{icon,formatCode}){
    <div class="target-map"></div>
    <button type="button" class="secondary target-output">Полный вывод</button>
   </div>`
- return `<div class="targets">
+ return `<div class="v-wide targets">
   <div class="v-choices" role="group" aria-label="${names?'Цели плейбука':'Способ подключения'}">
    <b>${names?'hosts:':'Inventory'}</b>
    ${options.map((label,i)=>`<button type="button" data-target="${i}">${label}</button>`).join('')}

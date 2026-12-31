@@ -3,6 +3,7 @@ import {terms} from './src/terms.js'
 import {practiceLogs} from './src/practice-logs.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import {JSDOM} from 'jsdom'
 import {setTimeout as delay} from 'node:timers/promises'
 
@@ -39,6 +40,35 @@ const choose=selector=>d.querySelector(selector).click()
 const ids=['start','install','project','yaml','config','inventory','adhoc','01','02','check','03','04','05','06','07','08','09','galaxy','keys','ssh','10','11','priority','12','vault','secrets','13','14','environments','15','home']
 const seen=new Map()
 const kinds={walk:0,scene:0,fix:0,site:0,preview:0,model:0,progress:0,experiment:0}
+
+function checkNodeVars(){
+ const choices=all('[data-vars]')
+ const files=()=>all('.node-files:last-child pre').map(el=>el.textContent)
+ const pair=(region,blue,green)=>[blue,green].map(weight=>'REGION='+region+'\nWEIGHT='+weight)
+ const normal=pair('classroom',10,30)
+ assert.equal(choices.length,5)
+ assert.deepEqual(files(),normal)
+ assert.equal(d.querySelector('.node-copy pre').textContent,'REGION={{ region }}\nWEIGHT={{ weight }}')
+ for(const [i,name] of ['group_vars/web.yml','host_vars/green.yml'].entries()){
+  assert.equal(all('.node-files:first-child pre')[i].textContent,read('../examples/syntax/11/'+name).trimEnd())
+ }
+ press('ArrowUp')
+ assert.deepEqual(files(),pair('classroom',10,10))
+ assert.equal(all('.node-files:first-child pre')[1].textContent,'{}')
+ for(const [i,expected] of [normal,pair('test',10,30),pair('classroom',50,50)].entries()){
+  press('ArrowDown')
+  assert.equal(choices[i+1].getAttribute('aria-pressed'),'true')
+  assert.deepEqual(files(),expected)
+ }
+ choices[4].click()
+ const [code,output]=all('.node-bash pre').map(el=>el.textContent)
+ assert.equal(code,full.find(p=>address(p)==='11/4').visual.text)
+ assert.equal(output,'blue\n'+normal[0]+'\ngreen\n'+normal[1])
+ assert.equal(execFileSync('bash',[],{input:code,encoding:'utf8'}),output+'\n')
+ choices[1].click()
+ assert.deepEqual(files(),normal)
+ assert.match(text('docNotes'),/host_vars/)
+}
 
 function checkSyntax(v){
  assert.equal($('docSyntaxQuick').hidden,true)
@@ -330,6 +360,7 @@ try{
  assert.equal(full.length,222)
  assert.equal(address(lessonPlan[9]),'inventory/2')
  assert.equal(address(lessonPlan[30]),'ssh/6')
+ assert.equal(address(lessonPlan[32]),'11/1')
  for(const [ref,file] of [['inventory/4','examples/intro/inventory.yml'],['inventory/5','inventory.yml'],['10/4','examples/kernel.yml']]){
   assert.equal(full.find(p=>address(p)===ref).visual.text,read('../'+file).trimEnd())
  }
@@ -408,6 +439,14 @@ try{
   }
   checkFiles()
   if(full[i-1].visual.type==='targets')checkTargets(full[i-1])
+  if(hash==='#show/11/1')checkNodeVars()
+  if(hash==='#show/11/8'){
+   const weights=[['10','10'],['10','30'],['40','40'],['50','50']]
+   for(const [index,b] of all('[data-input]').entries()){
+    b.click()
+    assert.deepEqual(Array.from(text('vResult').matchAll(/WEIGHT=(\d+)/g),m=>m[1]),weights[index])
+   }
+  }
   checkWidget()
   assert.equal(route(),hash)
   press('ArrowRight')
@@ -484,6 +523,7 @@ try{
   const title=text('slideTitle')
   lectureTitles.add(title)
   const slide=lessonPlan[i-1]
+  if(i===33)checkNodeVars()
   assert.equal(title,slide.title)
   covered.add(slide.id)
   assert.ok(seen.has('#show/'+address(slide)))

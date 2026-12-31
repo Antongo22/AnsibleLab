@@ -1,4 +1,5 @@
 import {targetPanel,mountTargets} from './target-view.js'
+import {nodePanel,mountNodeVars} from './node-vars-view.js'
 import {diagram} from './diagrams.js'
 import {openOutput} from './output-view.js'
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
@@ -12,6 +13,7 @@ export function setupVisuals({icon,esc,formatCode,progress}){
  const pane=(title,body)=>`<div class="v-pane"><div class="v-caption">${title}${reset}</div>${body}</div>`
  function html(v){
   switch(v.type){
+   case 'nodeVars':return nodePanel()
    case 'targets':return targetPanel(v,{icon,formatCode})
    case 'experiment':return pane('Модель · '+esc(v.label),`<div class="v-body">
      ${choice('input',v.values.map((value,i)=>[String(i),value||'Без значения']))}
@@ -60,6 +62,7 @@ export function setupVisuals({icon,esc,formatCode,progress}){
   const items=attr=>Array.from(area.querySelectorAll('[data-'+attr+']'))
   const mark=(attr,k)=>items(attr).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(k)))
   const set=(id,value)=>$(id).textContent=value
+  if(v.type==='nodeVars')move=mountNodeVars(area,{icon,formatCode})
   if(v.type==='targets')move=mountTargets(area,v,{icon,formatCode})
   if(v.logs)$('vLog').onclick=()=>openOutput(v.logs,v.name)
   if(v.type==='experiment'){

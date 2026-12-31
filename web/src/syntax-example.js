@@ -112,8 +112,8 @@ export function examplePages(example){
    ...simple([1,2,3],[4,5,6],[7,8,8])
   ]
   case '11':return [
-   [file([0,1,0,0]),file([0,0,1,2],'group_vars/web.yml'),terminal([1,0,0,0])],
-   [file([0,0,2,3]),file([1,1,0,0],'host_vars/blue.yml')],
+   [file([0,1,2,3]),terminal([1,0,0,0])],
+   [file([1,2,0,0],'group_vars/web.yml'),file([0,0,1,1],'host_vars/green.yml')],
    [file([4,5,6,7])]
   ]
   case 'priority':return [

@@ -31,7 +31,7 @@ export const remoteSyntax={
   ]
  },
  '11':{
-  title:'Общая настройка и исключение',
+  title:'Проверка значений до записи',
   files:{
    'example.yml':`- hosts: web
   gather_facts: false
@@ -39,27 +39,26 @@ export const remoteSyntax={
     - ansible.builtin.debug:
         msg: >-
           {{ inventory_hostname }}
-          {{ service }} × {{ workers }}`,
-   'group_vars/web.yml':`service: api
-workers: 2`,
-   'host_vars/blue.yml':`workers: 4`
+          REGION={{ region }} WEIGHT={{ weight }}`,
+   'group_vars/web.yml':`region: classroom
+weight: 10`,
+   'host_vars/green.yml':`weight: 30`
   },
   run:'ansible-playbook -i .state/hosts.yml examples/syntax/11/example.yml',
-  note:'В примере для blue указаны четыре рабочих процесса, для green — два. При workers: 3 в group_vars/web.yml поменяется только green. У blue остаётся собственная настройка.',
+  note:'В этом примере debug показывает значения до записи файла. В обоих сообщениях регион classroom. Узел blue получает вес 10 от группы, green получает 30 из своего файла. Папки переменных лежат рядом с example.yml.',
   rows:[
    ['-i .state/hosts.yml','Взять список узлов стенда из папки .state'],
-   ['hosts: web','Выбрать оба узла группы web'],
-   ['group_vars/web.yml','Общие значения для группы web рядом с плейбуком'],
-   ['service: api','Ключ service хранит текст api'],
-   ['workers: 2','Число рабочих процессов по умолчанию для группы'],
-   ['host_vars/blue.yml','Отдельные значения для узла по его имени в inventory'],
-   ['workers: 4','У blue это число заменит 2, а service придёт от группы'],
-   ['gather_facts: false','Отключает сбор фактов. Файлы переменных читаются'],
+   ['hosts: web','Выбрать blue и green из группы web'],
+   ['gather_facts: false','Отключить сбор фактов. Ansible всё равно прочитает файлы переменных'],
    ['tasks:','Список действий на выбранных узлах'],
-   ['- ansible.builtin.debug:','Одна задача вывода с сообщением в поле msg'],
-   ['msg: >-','Знак > соединит строки пробелом, дефис уберёт перенос в конце'],
-   ['{{ inventory_hostname }}','Подставить имя текущей машины из списка узлов'],
-   ['{{ service }} × {{ workers }}','Между значениями останется знак ×. Вычислений здесь нет']
+   ['region','Регион обоих узлов задаёт группа web'],
+   ['weight','Вес группы, который останется у blue'],
+   ['green.yml','Файл для узла с именем green в inventory'],
+   ['weight: 30','Заменить вес только для green. Регион останется общим'],
+   ['ansible.builtin.debug','Вывести сообщение для текущего узла'],
+   ['msg: >-','Соединить строки пробелом и убрать последний перенос'],
+   ['{{ inventory_hostname }}','Подставить имя узла из inventory'],
+   ['{{ region }} и {{ weight }}','Подставить значения для этого узла. REGION= и WEIGHT= останутся как есть']
   ]
  },
  '12':{

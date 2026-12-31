@@ -216,14 +216,17 @@ always = False`,
   page('region.yml',`# В group_vars/web.yml заданы
 # region: classroom
 # weight: 10
+# В host_vars/green.yml задано
+# weight: 30
 - hosts: web
+  gather_facts: false
   tasks:
     - ansible.builtin.copy:
-        dest: /tmp/region.env
+        dest: /home/student/region.env
         content: |
           REGION={{ region }}
           WEIGHT={{ weight }}`,
-   [2,3,[8,9,10],[2,9]])
+   [2,3,[11,12,13],[2,12]])
  ],
  '12':[
   page('shelf.yml',permissions,[3,9,4]),

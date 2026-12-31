@@ -36,10 +36,10 @@ for(const [i,chapter] of chapters.entries()){
  }
  const [syntax,transfer]=bridges(id)
  if(id==='start')add(goal,5,'Введение')
- add(slides[0],1,'Задача')
+ add(slides[0],1,id==='11'?'Схема':'Задача')
  if(id==='install')add(extras.install,4)
  if(id==='inventory')add(extras.inventory,4)
- add(slides[1],2,id==='inventory'?'Выбор целей':'Пример')
+ add(slides[1],2,id==='inventory'?'Выбор целей':id==='11'?'Файлы':'Пример')
  if(id==='inventory')add(localSlide,5,'Локально')
  if(id==='ssh'){
   add(sshInventory,5,'По строкам')
@@ -47,7 +47,7 @@ for(const [i,chapter] of chapters.entries()){
   add(terminalSlide,8,'Команды')
  }
  add(syntax,7,'Синтаксис')
- if(walks[id])add(walks[id][0],4)
+ if(walks[id])add(walks[id][0],4,id==='11'?'Bash':null)
  if(extras[id]&&id!=='install'&&id!=='inventory'&&extras[id].visual.type!=='fix')add(extras[id],walks[id]?6:4)
  if(id==='01')add(preview,6)
  if(experiments[id])add(experiments[id],8,'Опыт')

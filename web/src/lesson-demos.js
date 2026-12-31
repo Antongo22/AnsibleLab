@@ -314,13 +314,13 @@ export const lessonDemos={
   lead:'Что унаследуют blue и green от группы web? Сравни два веса и предскажи, что изменит передача нового региона.',
   notes:'Оба узла входят в web. Под именем каждого узла показаны две строки его файла region.env. Пустой словарь {} означает, что собственных настроек у green пока нет.',
   cases:[
-   item('Только группа','Настройки web и green',region('west','{}','# нет'),[1,3],
-    'blue · region.env\nREGION=west\nWEIGHT=10\ngreen · region.env\nREGION=west\nWEIGHT=10',
+   item('Только группа','Настройки web и green',region('classroom','{}','# нет'),[1,3],
+    'blue · region.env\nREGION=classroom\nWEIGHT=10\ngreen · region.env\nREGION=classroom\nWEIGHT=10',
     'У обоих узлов действуют настройки группы. У green нет индивидуальных значений.'),
-   item('Вес green','Настройки web и green',region('west','weight: 30','# нет'),[5,6],
-    'blue · region.env\nREGION=west\nWEIGHT=10\ngreen · region.env\nREGION=west\nWEIGHT=30',
+   item('Вес green','Настройки web и green',region('classroom','weight: 30','# нет'),[5,6],
+    'blue · region.env\nREGION=classroom\nWEIGHT=10\ngreen · region.env\nREGION=classroom\nWEIGHT=30',
     'У green задан свой вес. Общий регион остаётся доступен обоим узлам.'),
-   item('Другой регион','Настройки web и green',region('west','weight: 30','-e region=test'),[8,9],
+   item('Другой регион','Настройки web и green',region('classroom','weight: 30','-e region=test'),[8,9],
     'blue · region.env\nREGION=test\nWEIGHT=10\ngreen · region.env\nREGION=test\nWEIGHT=30',
     'Параметр запуска заменяет только region. Для веса остаются прежние источники.')
   ]

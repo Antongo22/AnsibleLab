@@ -132,7 +132,7 @@ try{
      syntax(panel,check)
      panel.querySelector('.modalHead button').click()
     }
-    for(const b of document.querySelectorAll('[data-frame],[data-target],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
+    for(const b of document.querySelectorAll('[data-frame],[data-target],[data-vars],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
      b.click()
      inspect()
      if(b.id==='vPublish'){b.click();inspect()}
@@ -163,10 +163,11 @@ try{
  }
  for(const w of [width,320]){
   await page.setViewportSize({width:w,height})
-  for(const n of [10,31]){
+  for(const n of [10,31,33]){
    await page.goto('https://lab.invalid/#class/'+n)
-   await page.locator('.targets').waitFor()
-   for(const option of await page.locator('[data-target]').all()){
+   const control=page.locator(n===33?'[data-vars]':'[data-target]')
+   await control.first().waitFor()
+   for(const option of await control.all()){
     await option.click()
     assert.equal(await option.getAttribute('aria-pressed'),'true')
     assert.ok(await page.locator('#docScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
@@ -180,7 +181,7 @@ try{
   }
  }
  await page.setViewportSize({width,height})
- console.log('Target selection and local vs SSH on desktop and phone')
+ console.log('Target selection, local vs SSH and variable sources on desktop and phone')
  // A missing first line must fail even when the remaining suffix looks valid.
  const journal=page.locator('#outputDialog[open]')
  for(const w of [width,320]){

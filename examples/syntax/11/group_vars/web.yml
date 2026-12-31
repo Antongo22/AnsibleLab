@@ -1,2 +1,2 @@
-service: api
-workers: 2
+region: classroom
+weight: 10

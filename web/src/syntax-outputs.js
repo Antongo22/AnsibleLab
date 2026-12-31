@@ -130,10 +130,10 @@ green | SUCCESS => {
 
 TASK [ansible.builtin.debug] ***************************************************
 ok: [blue] => {
-    "msg": "blue api × 4"
+    "msg": "blue REGION=classroom WEIGHT=10"
 }
 ok: [green] => {
-    "msg": "green api × 2"
+    "msg": "green REGION=classroom WEIGHT=30"
 }
 
 PLAY RECAP *********************************************************************
