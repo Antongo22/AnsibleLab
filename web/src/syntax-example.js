@@ -95,7 +95,7 @@ export function examplePages(example){
   case 'keys':return [
    [shell([3,3,3,3])],
    [shell([3,3,3,3]),output([0,0,0,1])],
-   [shell([3,5,6],commands+'\n\nssh-keygen -t ed25519 -f ~/.ssh/ansible_class\nssh-keygen -lf ~/.ssh/ansible_class.pub')]
+   [shell([3,5,6],commands+'\n\nssh-keygen -t ed25519 -f ~/.ssh/ansible_course\nssh-keygen -lf ~/.ssh/ansible_course.pub')]
   ]
   case 'ssh':return [
    [shell([3,3,3,3])],

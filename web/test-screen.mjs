@@ -51,7 +51,7 @@ try{
    const $=id=>document.getElementById(id)
    const failures=[],gaps=new Map(),theory=new Set()
    const check=()=>{
-    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar,#syntaxDialog[open],#practiceDialog[open],.case-choices,.case-result,.case-code pre,.demo-file')){
+    for(const box of document.querySelectorAll('.d-head,.d-top,.d-foot,#docSteps,.d-visual,.d-table,.d-code,.v-pane,.d-quiz,#docScroll,.v-picture,.v-bar,#syntaxDialog[open],#practiceDialog[open],.case-choices,.case-result,.case-code pre,.demo-file,.demo-compact .log-scroll')){
      const gap=Math.max(box.scrollWidth-box.clientWidth,box.scrollHeight-box.clientHeight)
      if(gap>1){
       const label=location.hash+' '+(box.id||box.className)
@@ -108,6 +108,10 @@ try{
     }
     if(!location.hash.startsWith('#'+hash+'/')||Number($('docCounter').querySelector('b').textContent)!==i+1)failures.push(location.hash)
     if($('docBash').hidden===/^\d\d$/.test(topics[i]))failures.push(location.hash+' Bash button')
+    if(location.hash==='#show/keys/8'){
+     const log=document.querySelector('.demo-output .log-scroll')
+     if(!log.textContent.includes('"ping": "pong"')||log.scrollHeight>log.clientHeight+1)failures.push('SSH response clipped')
+    }
     inspect()
     if($('docPage').querySelector('[data-case]'))demo($('docPage'),inspect)
     if($('docDemo')){
@@ -132,7 +136,7 @@ try{
      syntax(panel,check)
      panel.querySelector('.modalHead button').click()
     }
-    for(const b of document.querySelectorAll('[data-frame],[data-target],[data-vars],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
+    for(const b of document.querySelectorAll('[data-frame],[data-ssh-step],[data-ssh-node],[data-target],[data-vars],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
      b.click()
      inspect()
      if(b.id==='vPublish'){b.click();inspect()}
@@ -163,9 +167,9 @@ try{
  }
  for(const w of [width,320]){
   await page.setViewportSize({width:w,height})
-  for(const n of [10,31,33]){
+  for(const n of [10,30,31,33]){
    await page.goto('https://lab.invalid/#class/'+n)
-   const control=page.locator(n===33?'[data-vars]':'[data-target]')
+   const control=page.locator(n===33?'[data-vars]':n===30?'[data-ssh-step],[data-ssh-node]':'[data-target]')
    await control.first().waitFor()
    for(const option of await control.all()){
     await option.click()

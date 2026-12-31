@@ -1,4 +1,5 @@
 import {localSlide,sshInventory,connectionSlide,terminalSlide} from './targets.js'
+import {methods,fingerprint,machine,checks,manualSSH} from './ssh-slides.js'
 import {classNotes} from './class-notes.js'
 import {syllabus} from './syllabus.js'
 import {slide} from './slide.js'
@@ -35,8 +36,21 @@ for(const [i,chapter] of chapters.entries()){
   continue
  }
  const [syntax,transfer]=bridges(id)
+ if(id==='keys'){
+  add(slides[0],1,'Подключение')
+  add(methods,5,'Способы входа')
+  add(slides[1],2,'Создать ключ')
+  add(fingerprint,4,'Отпечаток')
+  add(slides[2],3,'Доступ')
+  add(machine,6,'Inventory')
+  add(checks,8,'Проверка')
+  add(syntax,7,'Синтаксис')
+  add(transfer,9,'Практика')
+  continue
+ }
  if(id==='start')add(goal,5,'Введение')
  add(slides[0],1,id==='11'?'Схема':'Задача')
+ if(id==='10')add(manualSSH,6,'SSH и Bash')
  if(id==='install')add(extras.install,4)
  if(id==='inventory')add(extras.inventory,4)
  add(slides[1],2,id==='inventory'?'Выбор целей':id==='11'?'Файлы':'Пример')

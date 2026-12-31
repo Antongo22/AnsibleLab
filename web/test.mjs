@@ -90,11 +90,24 @@ try {
   }
   const syntax=full.find(p=>p.id===id&&p.key===7).visual
   const draft=$('editor').textContent
+  if(id==='10'){
+   $('docSSH').click()
+   assert.equal(w.location.hash,'#docs/keys/1')
+   $('docClose').click()
+   assert.equal(w.location.hash,'#10')
+  }
   $('lessonSlides').click()
   assert.equal(w.location.hash,'#docs/'+id+'/1')
   assert.equal($('docTopic').querySelector('span').textContent,'Урок '+id)
   assert.equal($('docTopics').querySelector('[aria-current=page]').dataset.topic,id)
   assert.equal($('docSteps').querySelector('[aria-current=step]').dataset.step,'1')
+  if(id==='10'){
+   d.querySelector('.ssh-link').click()
+   assert.equal(w.location.hash,'#docs/keys/1')
+   d.querySelector('.ssh-link').click()
+   assert.equal(w.location.hash,'#docs/keys/2')
+   assert.match($('docPage').textContent,/ssh-keygen -t ed25519/)
+  }
   if(id==='11')assert.ok(d.querySelector('.node-diagram'))
   $('docClose').click()
   assert.equal(w.location.hash,'#'+id)

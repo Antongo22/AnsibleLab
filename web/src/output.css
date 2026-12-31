@@ -6,6 +6,8 @@
 .log-scroll{color:#d9e8ff;background:#111c33}
 .log-scroll:focus-visible,.run-log:focus-visible{outline:2px solid #8bc2ff;outline-offset:-2px}
 .log-step+.log-step{border-top:1px solid #ffffff25}
+.demo-compact .log-scroll{max-height:none}
+#docs .demo-compact .log-step pre{font-size:clamp(13px,min(1.3cqw,2dvh),23px);line-height:1.32;padding:.28em 1em}
 #docs .log-step pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;font:500 clamp(13px,1.28cqw,24px)/1.44 var(--mono);letter-spacing:-.02em;padding:.7em 1em}
 .log-command{color:#e0eaff;background:#172641}
 .log-command::before{content:'❯ ';color:#8bc2ff}
@@ -26,8 +28,8 @@
 #docs #outputDialog .log-step pre{font-size:clamp(14px,1.18vw,21px)}
 .log-notice{margin:0;color:var(--ink);font-size:clamp(13px,1.12vw,18px);padding:.7em 1.25em}
 @media(min-width:950px){
- .presenting .demo-output .log-scroll{max-height:32dvh}
- .presenting #docPage:has(#docAnswer:not([hidden])) .demo-output .log-scroll{max-height:24dvh}
+ .presenting :not(.demo-compact) > .demo-output .log-scroll{max-height:32dvh}
+ .presenting #docPage:has(#docAnswer:not([hidden])) :not(.demo-compact) > .demo-output .log-scroll{max-height:24dvh}
 }
 @media(max-width:600px){
  #outputDialog .log-divider{font-size:.77em;letter-spacing:-.24em}

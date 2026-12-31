@@ -1,3 +1,4 @@
+import {sshPanel,mountSSH} from './ssh-view.js'
 import {targetPanel,mountTargets} from './target-view.js'
 import {nodePanel,mountNodeVars} from './node-vars-view.js'
 import {diagram} from './diagrams.js'
@@ -13,12 +14,13 @@ export function setupVisuals({icon,esc,formatCode,progress}){
  const pane=(title,body)=>`<div class="v-pane"><div class="v-caption">${title}${reset}</div>${body}</div>`
  function html(v){
   switch(v.type){
+   case 'sshRoute':return sshPanel()
    case 'nodeVars':return nodePanel()
    case 'targets':return targetPanel(v,{icon,formatCode})
    case 'experiment':return pane('Модель · '+esc(v.label),`<div class="v-body">
      ${choice('input',v.values.map((value,i)=>[String(i),value||'Без значения']))}
      ${v.editable?`<input id="vEdit" aria-label="${esc(v.label)}" placeholder="Введи своё значение" maxlength="42" autocomplete="off">`:''}
-     <div aria-live="polite"><div class="v-example"><small>Результат</small><pre id="vResult"></pre></div>
+     <div aria-live="polite"><div class="v-example"><small>${esc(v.resultLabel||'Результат')}</small><pre id="vResult"></pre></div>
      <div id="vStatus"></div></div></div>`)
    case 'scene': return '<div class="v-picture"></div>'
    case 'walk':return `<div class="d-code v-walk"><div class="d-caption">${esc(v.name)}
@@ -62,6 +64,7 @@ export function setupVisuals({icon,esc,formatCode,progress}){
   const items=attr=>Array.from(area.querySelectorAll('[data-'+attr+']'))
   const mark=(attr,k)=>items(attr).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(k)))
   const set=(id,value)=>$(id).textContent=value
+  if(v.type==='sshRoute')move=mountSSH(area,{icon,formatCode})
   if(v.type==='nodeVars')move=mountNodeVars(area,{icon,formatCode})
   if(v.type==='targets')move=mountTargets(area,v,{icon,formatCode})
   if(v.logs)$('vLog').onclick=()=>openOutput(v.logs,v.name)

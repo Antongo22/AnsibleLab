@@ -148,7 +148,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   const label=files?`<select id="demoPick" aria-label="Команды и файлы примера">
     <option value="">${commandLabel} · файлы</option>
     ${Object.keys(files).map(name=>`<option>${esc(name)}</option>`).join('')}</select>`:commandLabel
-  return `<div class="d-code${files?' demo-files':''}"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
+  return `<div class="d-code${files?' demo-files':''}${v.compact?' demo-compact':''}"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
    ${label}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
    ${demo?'<div class="demo-output"></div>':`<pre>${formatCode(v.text)}</pre>`}
    ${files?'<pre class="demo-file" hidden></pre>':''}
@@ -187,7 +187,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   $('docPresent').querySelector('span').textContent=presentLabel
   $('docPresent').title=presentLabel
   $('docPresent').setAttribute('aria-label',presentLabel)
-  $('docStepKeys').hidden=!['scene','walk','practice','syntax','targets','nodeVars'].includes(item.visual.type)
+  $('docStepKeys').hidden=!['scene','walk','practice','syntax','targets','nodeVars','sshRoute'].includes(item.visual.type)
   root.querySelector('.d-breadcrumb').textContent=paced()?'Лекция · 90 мин':'Документация'
   if($('docDeep'))$('docDeep').onclick=()=>expandTopic(show)
   if($('docDemo'))$('docDemo').onclick=()=>practice.open(item)
@@ -216,6 +216,20 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
     <button id="docReveal" aria-controls="docAnswer"></button>
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
+  const sshIntro=item.id==='10'&&[1,6].includes(item.key)
+  const sshGuide=item.id==='keys'&&[1,8].includes(item.key)
+  if(sshIntro||sshGuide){
+   const link=document.createElement('button')
+   link.className='ssh-link'
+   link.innerHTML=(sshIntro?'Вход по SSH и создание ключа':item.key===1?'Как создать ключ':'К уроку 10')+icon(ArrowRight,18)
+   link.onclick=()=>{
+    if(paced())detour={pos,show}
+    if(sshIntro)openFull('keys',1,show)
+    else if(item.key===1)openFull('keys',2,show)
+    else openFull('10',1,show)
+   }
+   $('docPage').querySelector('.d-copy').append(link)
+  }
   syntax.attach($('docPage'),item)
   practice.attach($('docPage'),item)
   $('docSyntaxQuick').hidden=item.visual.type==='syntax'

@@ -279,6 +279,25 @@ function checkTargets(page){
  assert.equal(choices.at(-2).getAttribute('aria-pressed'),'true')
 }
 
+function checkSSH(){
+ const diagram=()=>d.querySelector('.ssh-route').textContent
+ assert.match(diagram(),/127\.0\.0\.1[\s\S]*50001/)
+ const [blue,green]=all('[data-ssh-node]')
+ green.click()
+ assert.match(diagram(),/50002[\s\S]*green:22/)
+ press('ArrowDown')
+ assert.match(diagram(),/known_hosts[\s\S]*\[127\.0\.0\.1\]:50002/)
+ press('ArrowDown')
+ assert.match(diagram(),/\.state\/id_ed25519[\s\S]*authorized_keys/)
+ press('ArrowDown')
+ assert.match(diagram(),/green \| SUCCESS[\s\S]*"ping": "pong"/)
+ blue.click()
+ assert.match(diagram(),/blue \| SUCCESS/)
+ assert.match(text('docNotes'),/\.\/lab ansible blue -m ping/)
+ press('ArrowUp')
+ assert.equal(all('[data-ssh-step]')[2].getAttribute('aria-pressed'),'true')
+}
+
 function checkWidget(){
  if($('vNext'))checkFrames()
  if(d.querySelector('.v-fix')){
@@ -357,7 +376,11 @@ try{
  w.eval(read('dist/app.js'))
  await delay(50)
  assert.ok(shown())
- assert.equal(full.length,222)
+ assert.equal(full.length,226)
+ assert.deepEqual(full.filter(p=>p.id==='keys').map(p=>p.key),[1,5,2,4,3,6,8,7,9])
+ const vm=full.find(p=>address(p)==='keys/6').visual.text
+ assert.ok(read('../lessons/10.md').includes(vm))
+ assert.doesNotMatch(vm,/ansible_password|PRIVATE KEY/)
  assert.equal(address(lessonPlan[9]),'inventory/2')
  assert.equal(address(lessonPlan[30]),'ssh/6')
  assert.equal(address(lessonPlan[32]),'11/1')
@@ -402,7 +425,7 @@ try{
  assert.equal(all('[data-open-lesson]').length,15)
  assert.equal(d.querySelector('#docPicker [aria-current=page]').dataset.openLesson,'10')
  const search=d.querySelector('#docPicker input')
- for(const [term,id] of [['1','01'],['11','11'],['группы и узлы','11'],['HOST_VARS','11'],['group_vars','11'],['роли','09'],['nomatch',null]]){
+ for(const [term,id] of [['1','01'],['11','11'],['группы и узлы','11'],['ssh-keygen','10'],['ключи ssh','10'],['HOST_VARS','11'],['group_vars','11'],['роли','09'],['nomatch',null]]){
   search.value=term
   search.dispatchEvent(new w.Event('input'))
   assert.deepEqual(all('[data-open-lesson]:not([hidden])').map(b=>b.dataset.openLesson),id?[id]:[])
@@ -460,6 +483,7 @@ try{
   }
   checkFiles()
   if(full[i-1].visual.type==='targets')checkTargets(full[i-1])
+  if(hash==='#show/keys/1')checkSSH()
   if(hash==='#show/11/1')checkNodeVars()
   if(hash==='#show/11/8'){
    const weights=[['10','10'],['10','30'],['40','40'],['50','50']]
@@ -473,7 +497,7 @@ try{
   press('ArrowRight')
  }
  assert.equal(new Set(seen.values()).size,full.length)
- assert.deepEqual(kinds,{walk:22,scene:6,fix:19,site:1,preview:1,model:1,progress:1,experiment:14})
+ assert.deepEqual(kinds,{walk:26,scene:6,fix:19,site:1,preview:1,model:1,progress:1,experiment:15})
  for(const id of ids)for(let k=1;k<=(/^\d+$/.test(id)?5:3);k++)assert.ok(seen.has('#show/'+id+'/'+k))
  assert.ok($('docNext').disabled)
  press('ArrowLeft')
@@ -544,6 +568,13 @@ try{
   const title=text('slideTitle')
   lectureTitles.add(title)
   const slide=lessonPlan[i-1]
+  if(i===30){
+   checkSSH()
+   choose('.ssh-link')
+   assert.equal(route(),'#show/keys/2')
+   $('docClass').click()
+   assert.equal(route(),'#class/30')
+  }
   if(i===32){
    $('docLessons').click()
    choose('[data-open-lesson="11"]')

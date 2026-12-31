@@ -152,10 +152,10 @@ ansible-doc -s community.general.ini_file`,
 
  keys:`ssh-keygen -t ed25519 \\
   -C "ansible-class" \\
-  -f ~/.ssh/ansible_class
+  -f ~/.ssh/ansible_course
 
 # Открытая часть
-cat ~/.ssh/ansible_class.pub`,
+cat ~/.ssh/ansible_course.pub`,
 
  ssh:`./lab status
 ./lab ssh blue

@@ -1,0 +1,14 @@
+.ssh-controls{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1em}
+.ssh-route{display:grid;grid-template-columns:minmax(0,1fr) 21% minmax(0,1fr)}
+.ssh-route .d-code{box-shadow:none}
+.ssh-route .d-caption{font-size:.98em}
+.ssh-route strong{display:block;color:#8ce4bf;font-size:1em;font-weight:600;padding:.75em 1em 0}
+#docPage .ssh-panel .ssh-route .d-code pre{padding:.6em 1em .85em}
+.ssh-direction{display:grid;align-content:center;justify-items:center;gap:.35em;color:var(--blue);font:600 .92em var(--mono);text-align:center}
+.ssh-direction svg{width:2.1em;height:2.1em}
+#docs .d-copy .ssh-link{justify-self:start;margin-top:.7em;background:var(--light);color:var(--blue);padding:.6em .9em;font-size:var(--v-size);gap:.5em;white-space:normal;height:auto}
+@container(max-width:850px){
+ .ssh-route{grid-template-columns:minmax(0,1fr);gap:.5em}
+ .ssh-direction{display:flex;justify-content:center;align-items:center}
+ .ssh-direction svg{transform:rotate(90deg)}
+}

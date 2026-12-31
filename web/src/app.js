@@ -207,6 +207,7 @@ function renderReading(){
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(chapter.intro)}</p>
     <div class="lesson-links">
+     ${n===10?'<button id="docSSH" class="secondary">'+icon(Server,16)+'Вход по SSH и ключи</button>':''}
      <button id="docSyntax" class="secondary">${icon(Code2,16)}Разбор синтаксиса</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
@@ -216,6 +217,7 @@ function renderReading(){
     <h2>Ожидаемый результат</h2>${md.render(chapter.expected)}
     <details class="self-check"><summary>Проверь себя</summary>${md.render(chapter.check)}</details>`)
   $('reading').querySelector('.assignment ol')?.classList.add('steps')
+  if(n===10)click('docSSH',()=>docs.example('keys',1))
   click('docSyntax',()=>docs.example(n,7))
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))

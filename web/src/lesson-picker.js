@@ -11,7 +11,7 @@ const terms={
  '07':'command, stdout, assert',
  '08':'notify, handlers',
  '09':'roles, defaults, tasks',
- '10':'hosts, web, blue, green',
+ '10':'hosts, blue, green, ключи SSH, ssh-keygen',
  '11':'group_vars, host_vars, weight',
  '12':'root, owner, group',
  '13':'template, flush_handlers, uri',
