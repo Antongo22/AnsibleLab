@@ -354,9 +354,12 @@ try{
  assert.ok(await help.isHidden())
  assert.ok(await page.locator('body.full').count())
  assert.equal(await page.evaluate(()=>getSelection().toString()),'hosts')
- assert.equal(await content.innerText(),original)
+ // CodeMirror virtualizes offscreen lines. Compare the entire document at its initial size.
  await page.setViewportSize({width,height})
  await page.locator('#expand').click()
+ await content.getByText('msg',{exact:true}).waitFor({timeout:2500})
+ assert.equal(await content.innerText(),original)
+ assert.equal(saves.length,0)
  console.log('Selection help with mouse and keyboard, dismissal, unchanged text and narrow screens')
  for(let n=1;n<=15;n++){
   const id=String(n).padStart(2,'0')
@@ -391,11 +394,19 @@ try{
  // Lesson 15 ends with a long template path. Keep it selected across layout changes.
  const picker=page.locator('#filePicker'),menu=page.locator('#fileMenu')
  const names=readdirSync('../starters/15',{recursive:true}).filter(name=>/\.(j2|yml)$/.test(name)).sort()
- names.push(...Object.keys(references('15')))
+ const refs=references('15')
+ names.push(...Object.keys(refs))
+ const leaf=name=>menu.locator('button[data-file="'+name+'"]')
+ const docked=()=>page.locator('#ide').evaluate(el=>el.clientWidth>=680)
  let selected='main.yml'
- async function checkSelected(){
-  assert.equal(await picker.getAttribute('aria-expanded'),'false')
-  assert.ok(await menu.isHidden())
+ async function checkSelected(visible=undefined){
+  if(visible===undefined)visible=await docked()
+  await page.waitForFunction(show=>document.querySelector('#fileMenu').hidden!==show,visible,{timeout:2000})
+  assert.equal(await picker.getAttribute('aria-expanded'),String(visible))
+  assert.equal(await leaf(selected).getAttribute('aria-current'),'true')
+  const path=refs[selected]?selected:'work/15/'+selected
+  assert.equal(await leaf(selected).getAttribute('title'),path)
+  assert.equal((await page.locator('#filePath span').allTextContents()).join('/'),path)
   assert.equal(await page.locator('#editor .cm-content').getAttribute('aria-label'),'Редактор '+selected)
   await page.waitForFunction(name=>{
    const active=document.querySelector('#fileTabs button.active')
@@ -404,15 +415,19 @@ try{
     return box.width>0&&box.left>=Math.max(0,bounds.left)-1&&box.right<=Math.min(innerWidth,bounds.right)+1
    }
    return active?.title===name&&inside(active,active.parentElement)&&
+    ['#ide','.source','.actions','#filePath','#fileTree'].every(sel=>{
+     const box=document.querySelector(sel)
+     return box.scrollWidth<=box.clientWidth+1
+    })&&
     inside(document.querySelector('#filePicker'),document.querySelector('.titlebar'))
   },selected,{timeout:2000})
  }
  async function checkFiles(){
   await checkSelected()
   for(const name of names){
-   await picker.click()
+   if(await menu.isHidden())await picker.click()
    assert.equal(await picker.getAttribute('aria-expanded'),'true')
-   await menu.locator('button[title="'+name+'"]').click({timeout:2500})
+   await leaf(name).click({timeout:2500})
    selected=name
    await checkSelected()
   }
@@ -429,21 +444,49 @@ try{
   await checkFiles()
  }
  await page.locator('#expand').click()
+ await checkSelected()
+ // Expanding the editor docks the tree. Closing the tree frees the space.
+ const editorWidth=async()=>page.locator('#editor').evaluate(el=>el.clientWidth)
+ const narrow=await editorWidth()
  await picker.click()
+ await checkSelected(false)
+ assert.ok(await editorWidth()>narrow)
+ await page.locator('#filePath').click()
+ await checkSelected(true)
  await page.keyboard.press('Escape')
+ await checkSelected(false)
  assert.ok(await page.locator('body.full').count())
+ await picker.click()
+ await page.locator('#treeFold').click()
+ assert.ok(await leaf('roles/site/tasks/main.yml').isHidden())
+ await page.locator('#fileTabs [title="roles/site/tasks/main.yml"]').click()
+ selected='roles/site/tasks/main.yml'
+ await checkSelected()
+ assert.ok(await leaf(selected).isVisible())
+ const tasks=menu.getByRole('button',{name:'tasks',exact:true})
+ await tasks.click()
+ assert.ok(await leaf(selected).isHidden())
+ await page.locator('#filePath').click()
+ assert.ok(await leaf(selected).isVisible())
+ await menu.getByRole('button',{name:'Развернуть все папки'}).click()
  await checkFiles()
  await page.locator('#expand').click()
  await page.setViewportSize({width,height})
  await checkSelected()
- console.log('Editor file access on phones, split panes and expanded view')
+ if(await menu.isHidden()){
+  await picker.click()
+  await page.keyboard.press('Escape')
+  await checkSelected(false)
+ }
+ console.log('Lesson tree, breadcrumbs, folder toggles, tabs and file access on phones, split panes and expanded view')
  // The inventory is adjacent to student work but cannot enter a save payload.
  await page.goto('https://lab.invalid/#10')
  await page.locator('#openInventory').waitFor()
  await content.click()
  await page.keyboard.press('Control+Home')
  await page.keyboard.type('# draft')
- await page.locator('#openInventory').click()
+ if(await menu.isHidden())await picker.click()
+ await leaf('.state/hosts.yml').click()
  await page.locator('#refBar').waitFor()
  assert.equal(await content.getAttribute('contenteditable'),'false')
  assert.ok(await page.locator('#reset').isHidden())
@@ -460,6 +503,7 @@ try{
  online=true
  await page.locator('#refreshInventory').click()
  await content.getByText('51001',{exact:true}).waitFor({timeout:2500})
+ assert.equal(await leaf('.state/hosts.yml').getAttribute('aria-current'),'true')
  await page.locator('#backToWork').click()
  assert.match(await content.innerText(),/# draft/)
  assert.equal(await content.getAttribute('contenteditable'),'true')

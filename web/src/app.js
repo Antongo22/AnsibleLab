@@ -148,7 +148,7 @@ const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
 const editorContext=setupEditorContext({icon,select:switchFile,refresh:()=>sync().catch(report)})
 function switchFile(name,refresh=false){
  if(!Object.hasOwn(lab.files,name)&&!Object.hasOwn(lab.references,name))return
- if(!refresh&&name===file)return
+ if(!refresh&&name===file){editorFiles.activate(name);return}
  selectionHelp.dismiss(editor)
  if(editor&&file&&file!==name)states[file]=editor.state
  file=name
@@ -268,7 +268,7 @@ function present(){
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
  renderNav();renderReading();file=null;states={}
- editorFiles.setFiles(Object.keys(lab.files),lab.references)
+ editorFiles.setFiles(num(n),Object.keys(lab.files),lab.references)
  const first=({4:'ansible.cfg',6:'templates/service.j2',9:'roles/banner/defaults/main.yml',11:'host_vars/green.yml',13:'templates/nginx.conf.j2'})[n]
  switchFile(Object.hasOwn(lab.files,first)?first:'main.yml')
  if(n===4&&!Object.hasOwn(lab.files,'ansible.cfg'))notice('Для работы с ansible.cfg перезапусти ./lab web и обнови страницу.')
@@ -370,7 +370,7 @@ async function sync(){
    if(previous[name].text!==references[name]?.text)delete states[name]
   }
   if(Object.keys(previous).join()!==Object.keys(references).join()){
-   editorFiles.setFiles(Object.keys(lab.files),references)
+   editorFiles.setFiles(num(n),Object.keys(lab.files),references)
   }
   if(previous[file]&&!references[file])switchFile('main.yml')
   else if(previous[file]&&previous[file].text!==references[file].text)switchFile(file,true)

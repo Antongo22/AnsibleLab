@@ -119,25 +119,19 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 #pager{font-size:12px;color:var(--muted)}
 #next{margin-left:auto;color:var(--blue);font-weight:600;font-size:13px;gap:8px;padding:7px 0}
 #next:hover{text-decoration:underline}
-#ide{--console:26%;--rim:#2b364d;--ghost:#93a1ba;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:51px minmax(0,1fr) 68px 1px 46px minmax(0,var(--console));background:#141c2c;color:#e3eaff;color-scheme:dark;position:relative;box-shadow:0 4px 14px #07193812;container-type:inline-size}
+#ide{--console:26%;--rim:#2b364d;--ghost:#93a1ba;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:51px minmax(0,1fr) 68px 1px 46px minmax(0,var(--console));background:#141c2c;color:#e3eaff;color-scheme:dark;position:relative;box-shadow:0 4px 14px #07193812;container-type:inline-size}
 #ide.collapsed{--console:0px!important}
 .titlebar,.consolebar{background:#192234;padding:0 13px 0 0;border-bottom:1px solid var(--rim);gap:4px;min-width:0}
 #ide .icon{color:#a5b3cc}
 #ide .icon:hover,#ide #saved:hover{background:#33415c;color:#fff}
-.titlebar{position:relative;z-index:4}
+.titlebar{position:relative;z-index:4;grid-column:1/-1}
+.source,.actions,#grip,.consolebar,#console{grid-column:2}
+.source,.actions{container-type:inline-size}
 #filePicker{flex:none;align-self:stretch;gap:7px;padding:0 12px;color:#c5d3ec;border-right:1px solid var(--rim);font-size:13px;margin-right:-4px}
 #filePicker b{font-size:11px;font-weight:650;line-height:19px;min-width:19px;border-radius:6px;background:#304366;color:#c2d7ff}
 #filePicker:hover,#filePicker[aria-expanded=true]{background:#263653;color:#fff}
-#filePicker[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#filePicker[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
 #filePicker:focus-visible,#fileTabs button:focus-visible{outline-offset:-3px}
-#fileMenu{position:absolute;top:calc(100% + 5px);left:6px;width:min(380px,100% - 12px);max-height:min(350px,55dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px;background:#202b40;border:1px solid #40516a;border-radius:12px;box-shadow:0 12px 30px #04091666}
-#fileMenu button{display:flex;width:100%;min-height:42px;text-align:left;justify-content:flex-start;gap:10px;padding:9px 10px;border-radius:7px;white-space:normal;overflow-wrap:anywhere;font:500 13px/1.5 var(--mono);color:#e1e9fa}
-#fileMenu button:hover{background:#2b3952}
-#fileMenu .file-dir{color:#a7b6d2}
-#fileMenu [aria-current=true]{background:#2b426b;color:white}
-#fileMenu [aria-current=true] .file-dir{color:#c3d7fa}
-#fileMenu svg:last-child{margin-left:auto;visibility:hidden}
-#fileMenu [aria-current=true] svg:last-child{visibility:visible}
 #fileTabs{flex:1;overflow:hidden;min-width:0;align-self:stretch}
 #fileTabs button{flex:none;height:100%;color:#a7b6d2;padding:0 13px;border-right:1px solid var(--rim);font:500 13px var(--mono);position:relative}
 #fileTabs button>span{overflow:hidden;text-overflow:ellipsis}
@@ -148,9 +142,8 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 #fileTabs.compact .file-dir{display:block;color:#a7b6d2;font-size:11px;text-align:left}
 #fileTabs.compact .active .file-dir{color:#8fafff}
 #fileTabs .active:after{top:0;bottom:auto;height:3px;background:#5880ff}
-#fileTabs svg,#fileMenu svg,#filePicker svg:first-child{color:#8fafff}
-#fileMenu button.reference:not(.reference + .reference){border-top:1px solid #40516a;margin-top:4px}
-#fileTabs button.reference svg,#fileMenu button.reference svg:first-child{display:inline-block;color:#a6bad7}
+#fileTabs svg,#filePicker svg:first-child{color:#8fafff}
+#fileTabs button.reference svg{display:inline-block;color:#a6bad7}
 #fileTabs button.reference.active svg{color:#8fafff}
 #saved{color:#9facbf;font-size:12px;font-weight:440;margin-right:6px;padding:6px 5px;border-radius:6px}
 #saved.dirty{color:#ffd084}
@@ -172,7 +165,6 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
  #fileTabs button,#fileTabs.compact button{font-size:12px;padding-inline:6px}
  #fileTabs svg{display:none}
  #fileTabs .file-dir{display:block;color:#9daecc;font-size:11px;text-align:left}
- #fileMenu button{font-size:12px;gap:7px;padding-inline:7px}
 }
 .source{display:flex;flex-direction:column;min-height:0}
 #editor{flex:1;min-height:0;overflow:hidden}
@@ -242,10 +234,19 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 #extras button{display:flex;width:100%;justify-content:flex-start;padding:0 12px}
 #extras button:hover{background:#34425e}
 @container(max-width:520px){#extras{right:12px;left:auto;width:max-content}}
+@container(max-width:415px){
+ .actions{padding-inline:10px;gap:6px}
+ .actions button{font-size:12px;padding-inline:10px}
+ #type{display:none}
+}
 #grip{height:9px;position:relative;top:-4px;cursor:row-resize;z-index:3;background:linear-gradient(transparent 4px,var(--rim) 4px,var(--rim) 5px,transparent 5px)}
 #grip:before{width:30px;height:3px;background:#465571}
 .consolebar{padding-left:20px;gap:4px;background:#141c2c}
 .consolebar>button:not(.icon){position:relative;color:var(--ghost);height:100%;font-size:13px;margin-right:16px}
+@container(max-width:320px){
+ .consolebar{padding-inline:10px}
+ .consolebar>button:not(.icon){margin-right:5px}
+}
 .consolebar>button.on{color:#f3f6ff}
 #clear{margin-left:auto}
 #console{min-height:0;background:#101725;overflow:auto;scrollbar-width:thin;scrollbar-color:#33425b transparent;padding:0 20px;font:13px/1.65 var(--mono);color:#c3cee0;outline:none}

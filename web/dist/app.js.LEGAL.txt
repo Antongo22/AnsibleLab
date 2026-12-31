@@ -13,6 +13,8 @@ lucide/dist/esm/icons/chevron-down.mjs:
 lucide/dist/esm/icons/chevron-left.mjs:
 lucide/dist/esm/icons/chevron-right.mjs:
 lucide/dist/esm/icons/chevron-up.mjs:
+lucide/dist/esm/icons/chevrons-down-up.mjs:
+lucide/dist/esm/icons/chevrons-up-down.mjs:
 lucide/dist/esm/icons/circle-check.mjs:
 lucide/dist/esm/icons/circle-exclamation-point.mjs:
 lucide/dist/esm/icons/circle-question-mark.mjs:
@@ -27,8 +29,11 @@ lucide/dist/esm/icons/external-link.mjs:
 lucide/dist/esm/icons/eye-off.mjs:
 lucide/dist/esm/icons/eye.mjs:
 lucide/dist/esm/icons/file-code-corner.mjs:
+lucide/dist/esm/icons/file-cog.mjs:
 lucide/dist/esm/icons/file-text.mjs:
 lucide/dist/esm/icons/folder-open.mjs:
+lucide/dist/esm/icons/folder-tree.mjs:
+lucide/dist/esm/icons/folder.mjs:
 lucide/dist/esm/icons/laptop.mjs:
 lucide/dist/esm/icons/lightbulb.mjs:
 lucide/dist/esm/icons/list-checks.mjs:

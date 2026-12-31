@@ -121,17 +121,46 @@ try {
   assert.equal(solutions.length,i)
   const refs=references(id)
   const paths=[...Object.keys(files('starters',id)),...Object.keys(refs)]
-  assert.equal($('filePicker').hidden,paths.length===1)
+  assert.ok(!$('filePicker').hidden)
   assert.deepEqual(Array.from($('fileTabs').children,b=>b.title),paths)
+  const leaf=name=>$('fileTree').querySelector('[data-file="'+name+'"]')
+  const fullName=name=>refs[name]?name:'work/'+id+'/'+name
+  assert.deepEqual(Array.from($('fileTree').querySelectorAll('[data-file]'),b=>b.dataset.file).sort(),[...paths].sort())
+  for(const name of paths){
+   const button=leaf(name)
+   assert.equal(button.title,fullName(name))
+   assert.equal(button.hasAttribute('aria-description'),!!refs[name])
+   const parts=[button.textContent.trim()]
+   for(let list=button.closest('ul');list.previousElementSibling;list=list.parentNode.closest('ul')){
+    parts.unshift(list.previousElementSibling.textContent.trim())
+   }
+   assert.equal(parts.join('/'),fullName(name))
+  }
   if(paths.length>1){
-   assert.deepEqual(Array.from($('fileMenu').children,b=>b.textContent),paths)
    $('filePicker').click()
-   assert.equal(d.activeElement.title,$('fileTabs').querySelector('.active').title)
+   assert.equal(d.activeElement,leaf($('fileTabs').querySelector('.active').title))
    const press=key=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}))
-   press('End')
-   assert.equal(d.activeElement.title,paths.at(-1))
+   press('Home')
+   const root=d.activeElement
+   assert.equal(root.textContent.trim(),'work')
+   press('ArrowLeft')
+   assert.equal(root.getAttribute('aria-expanded'),'false')
    press('ArrowDown')
-   assert.equal(d.activeElement.title,paths[0])
+   assert.ok(!root.parentNode.contains(d.activeElement))
+   press('ArrowUp')
+   press('ArrowRight')
+   assert.equal(root.getAttribute('aria-expanded'),'true')
+   press('ArrowRight')
+   assert.equal(d.activeElement.textContent.trim(),id)
+   press('ArrowLeft')
+   press('ArrowLeft')
+   assert.equal(d.activeElement,root)
+   press('ArrowRight')
+   press('ArrowRight')
+   press('End')
+   assert.equal(d.activeElement,leaf(paths.at(-1)))
+   press('ArrowDown')
+   assert.equal(d.activeElement,root)
    press('ArrowUp')
    d.activeElement.click()
    assert.equal($('fileTabs').querySelector('.active').title,paths.at(-1))
@@ -141,7 +170,8 @@ try {
   for(const name of paths){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
-   assert.equal($('fileMenu').querySelector('[aria-current=true]').title,name)
+   assert.equal($('fileMenu').querySelector('[aria-current=true]'),leaf(name))
+   assert.equal(Array.from($('filePath').querySelectorAll('span'),s=>s.textContent).join('/'),fullName(name))
    const locked=!!refs[name]
    assert.equal($('fileTabs').querySelector('.active').classList.contains('reference'),locked)
    assert.equal($('reset').hidden,locked)
