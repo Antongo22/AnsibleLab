@@ -90,6 +90,15 @@ try {
   }
   const syntax=full.find(p=>p.id===id&&p.key===7).visual
   const draft=$('editor').textContent
+  $('lessonSlides').click()
+  assert.equal(w.location.hash,'#docs/'+id+'/1')
+  assert.equal($('docTopic').querySelector('span').textContent,'Урок '+id)
+  assert.equal($('docTopics').querySelector('[aria-current=page]').dataset.topic,id)
+  assert.equal($('docSteps').querySelector('[aria-current=step]').dataset.step,'1')
+  if(id==='11')assert.ok(d.querySelector('.node-diagram'))
+  $('docClose').click()
+  assert.equal(w.location.hash,'#'+id)
+  assert.equal($('editor').textContent,draft)
   $('docSyntax').click()
   assert.equal(w.location.hash,'#docs/'+id+'/7')
   $('syntaxExample').click()

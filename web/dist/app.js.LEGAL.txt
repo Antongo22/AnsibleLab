@@ -48,6 +48,7 @@ lucide/dist/esm/icons/play.mjs:
 lucide/dist/esm/icons/presentation.mjs:
 lucide/dist/esm/icons/refresh-cw.mjs:
 lucide/dist/esm/icons/rotate-ccw.mjs:
+lucide/dist/esm/icons/search.mjs:
 lucide/dist/esm/icons/server.mjs:
 lucide/dist/esm/icons/settings-2.mjs:
 lucide/dist/esm/icons/square-terminal.mjs:

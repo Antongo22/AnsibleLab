@@ -397,6 +397,27 @@ try{
  assert.ok(!shown())
  assert.equal(route(),'#docs/10/2')
  assert.deepEqual(all('#docTopics button').map(b=>b.dataset.topic),ids)
+ $('docLessons').click()
+ assert.ok($('docPicker').open)
+ assert.equal(all('[data-open-lesson]').length,15)
+ assert.equal(d.querySelector('#docPicker [aria-current=page]').dataset.openLesson,'10')
+ const search=d.querySelector('#docPicker input')
+ for(const [term,id] of [['1','01'],['11','11'],['группы и узлы','11'],['HOST_VARS','11'],['group_vars','11'],['роли','09'],['nomatch',null]]){
+  search.value=term
+  search.dispatchEvent(new w.Event('input'))
+  assert.deepEqual(all('[data-open-lesson]:not([hidden])').map(b=>b.dataset.openLesson),id?[id]:[])
+  assert.equal(d.querySelector('#docPicker [role=status]').hidden,!!id)
+ }
+ press('ArrowRight')
+ press('Escape')
+ assert.ok(!$('docPicker').open)
+ assert.equal(route(),'#docs/10/2')
+ $('docLessons').click()
+ assert.equal(search.value,'')
+ choose('[data-open-lesson="11"]')
+ assert.equal(route(),'#docs/11/1')
+ assert.ok(d.querySelector('.node-diagram'))
+ assert.ok(!$('docPicker').open)
  topic('start').click()
  assert.equal(counter(),'01 / '+full.length)
  assert.ok($('docPrev').disabled)
@@ -523,6 +544,14 @@ try{
   const title=text('slideTitle')
   lectureTitles.add(title)
   const slide=lessonPlan[i-1]
+  if(i===32){
+   $('docLessons').click()
+   choose('[data-open-lesson="11"]')
+   assert.equal(route(),'#show/11/1')
+   assert.equal(text('docClass'),'К лекции')
+   $('docClass').click()
+   assert.equal(route(),'#class/32')
+  }
   if(i===33)checkNodeVars()
   assert.equal(title,slide.title)
   covered.add(slide.id)

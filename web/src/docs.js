@@ -4,6 +4,7 @@ import {demoSources} from './demo-sources.js'
 import {mountDemo} from './output-view.js'
 import {setupCompanion} from './companion.js'
 import {setupReading} from './reading-view.js'
+import {setupLessonPicker} from './lesson-picker.js'
 import './docs.css'
 import {locationLabel} from './syllabus.js'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
@@ -30,6 +31,8 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  const visuals=setupVisuals({icon,esc,formatCode,progress})
  const focus=id=>$(id)?.focus({preventScroll:true})
  open.innerHTML=icon(Presentation,18)+'<span>Документация</span>'
+ $('lessonSlides').innerHTML=icon(Presentation,16)+'<span class="long">Презентация урока</span><span class="short">Слайды</span>'
+ $('lessonSlides').onclick=()=>openFull(num(current()),1,false,true)
  root.innerHTML=`
   <div class="d-head">
     ${compact('docMenu',PanelLeft,'Содержание')}
@@ -47,7 +50,10 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   <button id="docShade" aria-label="Скрыть содержание"></button>
   <div class="d-work">
     <div class="d-top">
-     <div id="docTopic"></div>
+     <div class="d-context">
+      <button id="docLessons" aria-haspopup="dialog" aria-controls="docPicker">${icon(ListTree,17)}Все уроки</button>
+      <div id="docTopic"></div>
+     </div>
      <div id="docSteps"></div>
     </div>
     <div id="docScroll">
@@ -81,6 +87,11 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  $('docSyntaxQuick').onclick=()=>syntax.open(entry(),chapter().title)
  const companion=setupCompanion({root,icon,esc,md})
  const reading=setupReading({root,icon,esc,formatCode,loadSolution})
+ const lessonPicker=setupLessonPicker({root,icon,esc,course,num,choose:id=>{
+  if(paced())detour={pos,show}
+  openFull(id,1,show)
+ }})
+ $('docLessons').onclick=()=>lessonPicker.open(entry().id)
  $('docBash').title='Построчный разбор с примерами на Bash (B)'
  $('docBash').onclick=()=>reading.open(entry().id)
  $('docTheory').onclick=()=>companion.open(entry().lesson)
@@ -151,8 +162,8 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
     const part=sections[page.block]
     return (lessonPlan[i-1]?.block!==page.block?`<h3>${part.title} · ${part.minutes} мин</h3>`:'')+
      `<button data-pos="${i}"><span>${num(i+1)}</span>${esc(page.title)}</button>`
-   }).join(''):chapters.map(({title,id,section},i)=>(section?`<h3>${section}</h3>`:'')+
-    `<button data-topic="${id}"><span>${num(i+1)}</span>${esc(title)}</button>`).join('')
+   }).join(''):chapters.map(({title,id,section})=>(section?`<h3>${section}</h3>`:'')+
+    `<button data-topic="${id}"><span>${/^\d+$/.test(id)?'Урок '+id:icon(BookOpenText,16)}</span>${esc(title)}</button>`).join('')
   }
   for(const el of $('docTopics').querySelectorAll('button')){
    const active=paced()?+el.dataset.pos===pos:el.dataset.topic===item.id
@@ -160,7 +171,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   }
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
-   `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
+   `<span>${/^\d+$/.test(item.id)?'Урок '+item.id:item.id==='home'?'После пары':'Теория'}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${sections[item.block].minutes} мин на блок</span>
    ${item.id==='home'?'':'<button id="docDemo" title="Пример по теме (D)">Пример по теме</button>'}
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
@@ -271,8 +282,11 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  }
  function display(list,i,present,push=false){
   if(!list[i])return
+  lessonPicker.close()
   reading.close()
   if(root.hidden){
+   // A restored exercise can still be at /. Back should reopen that exercise.
+   if(push&&!location.hash)history.replaceState(null,'','#'+num(current()))
    returnTo=document.activeElement
    for(const el of document.querySelectorAll('body > header,body > main,body > aside'))el.inert=true
    document.body.classList.add('docs-open')
@@ -291,6 +305,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  }
  function hide(){
   if(root.hidden)return
+  lessonPicker.close()
   $('outputDialog')?.close()
   syntax.close()
   practice.close()
@@ -403,6 +418,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(lessonPicker.key(e))return
   if($('outputDialog')?.open){
    if(e.key==='Escape'){
     e.preventDefault()
