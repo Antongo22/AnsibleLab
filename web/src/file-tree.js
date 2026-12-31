@@ -1,4 +1,5 @@
 import {ChevronRight,ChevronsDownUp,ChevronsUpDown,FileCode2,FileCog,FileText,Folder,FolderOpen,FolderTree,LockKeyhole} from 'lucide'
+import {setupTreeHelp} from './file-tree-help.js'
 import './file-tree.css'
 
 // Only project the lesson's own files and the public references from the API.
@@ -13,7 +14,7 @@ function hierarchy(lesson,editable,references){
    if(!folder.has(name))folder.set(name,new Map())
    folder=folder.get(name)
   }
-  folder.set(label,{key,path,locked})
+  folder.set(label,{key,locked})
  }
  for(const name of editable)add(name,false)
  for(const name of Object.keys(references))add(name,true)
@@ -24,19 +25,20 @@ export function setupFileTree({icon,esc,select}){
  const $=id=>document.getElementById(id)
  const ide=$('ide'),picker=$('filePicker'),panel=$('fileMenu')
  const tree=$('fileTree'),fold=$('treeFold'),path=$('filePath')
- const files=new Map()
+ const files=new Map(),help=setupTreeHelp(panel,esc)
  let docked=false,active
  const current=()=>files.get(active)
  const folders=()=>Array.from(tree.querySelectorAll('[aria-expanded]'))
 
- function list(branch){
+ function list(branch,prefix=''){
   return '<ul>'+Array.from(branch,([name,item])=>{
+   const path=prefix+name
    if(item instanceof Map)return `<li>
-    <button class="tree-dir" aria-expanded="true">${icon(ChevronRight,13)}${icon(Folder,16)}${icon(FolderOpen,16)}${esc(name)}</button>
-    ${list(item)}</li>`
+    <button class="tree-dir" data-path="${esc(path)}" aria-expanded="true">${icon(ChevronRight,13)}${icon(Folder,16)}${icon(FolderOpen,16)}${esc(name)}</button>
+    ${list(item,path+'/')}</li>`
    const [kind,symbol]=name.endsWith('.j2')?['template',FileCode2]:name.endsWith('.cfg')?['config',FileCog]:['yaml',FileText]
    const lock=item.locked?'aria-description="Только чтение"':''
-   return `<li><button class="tree-file ${kind}" data-file="${esc(item.key)}" title="${esc(item.path)}" aria-label="${esc(item.path)}" ${lock}>
+   return `<li><button class="tree-file ${kind}" data-file="${esc(item.key)}" data-path="${esc(path)}" aria-label="${esc(path)}" ${lock}>
     ${icon(symbol,15)}<span>${esc(name)}</span>${item.locked?icon(LockKeyhole,13):''}</button></li>`
   }).join('')+'</ul>'
  }
@@ -70,6 +72,7 @@ export function setupFileTree({icon,esc,select}){
   else if(bottom>tree.scrollTop+tree.clientHeight)tree.scrollTop=bottom-tree.clientHeight
  }
  function visible(show){
+  if(!show)help.dismiss()
   panel.hidden=!show
   picker.setAttribute('aria-expanded',show)
   picker.title=show?'Скрыть дерево файлов':'Показать дерево файлов'
@@ -95,6 +98,7 @@ export function setupFileTree({icon,esc,select}){
   picker.focus({preventScroll:true})
  }
  function dismiss(){
+  if(help.dismiss())return true
   if(panel.hidden)return false
   if(docked&&!panel.contains(document.activeElement)&&document.activeElement!==picker)return false
   close()
@@ -106,7 +110,7 @@ export function setupFileTree({icon,esc,select}){
  }
  path.onclick=open
  function outside(e){
-  if(!docked&&!panel.hidden&&!picker.contains(e.target)&&!panel.contains(e.target))visible(false)
+  if(!docked&&!panel.hidden&&!picker.contains(e.target)&&!panel.contains(e.target)&&!help.contains(e.target))visible(false)
  }
  document.addEventListener('pointerdown',outside)
  document.addEventListener('focusin',outside)
@@ -150,6 +154,7 @@ export function setupFileTree({icon,esc,select}){
   active=null
   files.clear()
   tree.innerHTML=list(hierarchy(lesson,editable,references))
+  help.setLesson(lesson)
   for(const button of tree.querySelectorAll('[data-file]'))files.set(button.dataset.file,button)
   picker.innerHTML=icon(FolderTree,17)+'<span>Файлы</span><b>'+files.size+'</b>'+icon(ChevronRight,14)
   picker.setAttribute('aria-label','Дерево файлов задания ('+files.size+')')
@@ -158,13 +163,15 @@ export function setupFileTree({icon,esc,select}){
   if(!docked)visible(false)
  }
  function activate(name){
+  if(name!==active)help.dismiss()
   current()?.removeAttribute('aria-current')
   active=name
   const button=current()
   button.setAttribute('aria-current','true')
-  path.title='Показать в дереве файлов · '+button.title
+  const fullName=button.dataset.path
+  path.title='Показать в дереве файлов · '+fullName
   path.setAttribute('aria-label',path.title)
-  path.innerHTML=button.title.split('/').map(part=>'<span>'+esc(part)+'</span>').join(icon(ChevronRight,13))
+  path.innerHTML=fullName.split('/').map(part=>'<span>'+esc(part)+'</span>').join(icon(ChevronRight,13))
   reveal()
  }
  return {setFiles,activate,dismiss}

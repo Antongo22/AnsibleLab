@@ -126,13 +126,23 @@ try {
   const leaf=name=>$('fileTree').querySelector('[data-file="'+name+'"]')
   const fullName=name=>refs[name]?name:'work/'+id+'/'+name
   assert.deepEqual(Array.from($('fileTree').querySelectorAll('[data-file]'),b=>b.dataset.file).sort(),[...paths].sort())
+  for(const entry of $('fileMenu').querySelectorAll('[data-path]')){
+   const path=entry.dataset.path
+   const tip=$(entry.getAttribute('aria-describedby'))
+   assert.equal(tip?.getAttribute('role'),'tooltip',path)
+   assert.equal(tip.querySelector('.tree-help-path').textContent,path+(refs[path]?' · Только чтение':''))
+   assert.ok(tip.querySelector('strong').textContent.length>4,path)
+   assert.ok(tip.querySelector('strong + div').textContent.length>50,path)
+   assert.ok(!entry.title,path)
+  }
   for(const name of paths){
    const button=leaf(name)
-   assert.equal(button.title,fullName(name))
+   assert.equal(button.dataset.path,fullName(name))
    assert.equal(button.hasAttribute('aria-description'),!!refs[name])
    const parts=[button.textContent.trim()]
    for(let list=button.closest('ul');list.previousElementSibling;list=list.parentNode.closest('ul')){
     parts.unshift(list.previousElementSibling.textContent.trim())
+    assert.equal(list.previousElementSibling.dataset.path,fullName(name).split('/').slice(0,1-parts.length).join('/'))
    }
    assert.equal(parts.join('/'),fullName(name))
   }

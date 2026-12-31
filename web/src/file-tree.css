@@ -9,6 +9,8 @@
 }
 .tree-head{flex:none;padding:5px 8px 4px 14px;display:flex;align-items:center;justify-content:space-between}
 .tree-head strong{font-size:13px;font-weight:650;color:#dfe9ff}
+.tree-head strong[data-path]{cursor:help}
+#fileMenu [data-path]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #fileTree{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#40516a transparent;padding:0 7px 10px}
 #fileTree ul{list-style:none;padding:0;margin:0}
 #fileTree li>ul{margin-left:11px;padding-left:1px;border-left:1px solid #2a384f}
@@ -36,6 +38,19 @@
 #filePath svg{color:#6981a5}
 #filePath span:last-child{color:#e2ebfb}
 #filePath:hover{background:#20314a;color:#c5d8ff}
+.tree-help{
+ position:fixed;z-index:13;width:368px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:#202d44;color:#e0e9fb;border:1px solid #455d82;border-radius:12px;padding:14px 16px;
+ box-shadow:0 12px 36px #060f2455,0 2px 6px #060f2426;font:14px/1.48 Inter,Arial,sans-serif;
+ overflow-wrap:anywhere;color-scheme:dark
+}
+.tree-help-path{font:500 12px/1.45 var(--mono);color:#aac9ff}
+.tree-help strong{display:block;color:white;font-size:16px;line-height:1.35;margin:6px 0}
+.tree-help code{display:block;margin-top:10px;padding:7px 10px;border-radius:6px;background:#131d30;color:#95ead1;font:13px/1.45 var(--mono)}
+@media(max-width:440px),(max-height:520px){
+ .tree-help{font-size:13px;padding:10px 12px}
+ .tree-help strong{font-size:15px}
+}
 @container(max-width:455px){
  #filePath{font-size:11px;padding:6px 9px;gap:1px}
 }

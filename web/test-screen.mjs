@@ -405,7 +405,7 @@ try{
   assert.equal(await picker.getAttribute('aria-expanded'),String(visible))
   assert.equal(await leaf(selected).getAttribute('aria-current'),'true')
   const path=refs[selected]?selected:'work/15/'+selected
-  assert.equal(await leaf(selected).getAttribute('title'),path)
+  assert.equal(await leaf(selected).getAttribute('data-path'),path)
   assert.equal((await page.locator('#filePath span').allTextContents()).join('/'),path)
   assert.equal(await page.locator('#editor .cm-content').getAttribute('aria-label'),'Редактор '+selected)
   await page.waitForFunction(name=>{
@@ -432,8 +432,40 @@ try{
    await checkSelected()
   }
  }
+ const treeTip=page.locator('.tree-help:visible')
+ async function checkTreeTip(entry,pattern){
+  const tip=page.locator('#'+await entry.getAttribute('aria-describedby'))
+  await tip.waitFor({timeout:2000})
+  assert.equal(await treeTip.count(),1)
+  assert.match(await tip.innerText(),pattern)
+  const box=await tip.boundingBox(),view=page.viewportSize(),row=await entry.boundingBox()
+  assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=view.width&&box.y+box.height<=view.height)
+  assert.ok(box.x>=row.x+row.width||box.x+box.width<=row.x||box.y+box.height<=row.y||box.y>=row.y+row.height)
+  await checkSelected(true)
+ }
+ const tasksFile=leaf('roles/site/tasks/main.yml')
  for(const w of [320,390,1280,1920]){
   await page.setViewportSize({width:w,height:800})
+  if(w===320){
+   await picker.click()
+   await tasksFile.hover()
+   await checkTreeTip(tasksFile,/Задачи роли site/)
+   await page.mouse.move(0,0)
+   await treeTip.waitFor({state:'hidden',timeout:1500})
+   // A real long press also produces a click after pointerup in Chromium.
+   const touch=await page.context().newCDPSession(page)
+   await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
+   const row=await tasksFile.boundingBox()
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:row.x+30,y:row.y+10}]})
+   await checkTreeTip(tasksFile,/Задачи роли site/)
+   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+   await checkTreeTip(tasksFile,/Задачи роли site/)
+   await touch.detach()
+   await page.keyboard.press('Escape')
+   assert.equal(await treeTip.count(),0)
+   await checkSelected(true)
+   await page.keyboard.press('Escape')
+  }
   if(w===1280){
    const handle=page.locator('#handle'),bounds=await page.locator('main').boundingBox()
    await handle.hover()
@@ -445,6 +477,26 @@ try{
  }
  await page.locator('#expand').click()
  await checkSelected()
+ for(const [entry,pattern] of [
+  [leaf('roles/site/defaults/main.yml'),/release/],
+  [leaf('roles/site/handlers/main.yml'),/flush_handlers/],
+  [menu.locator('[data-path="work/15/roles/site/templates"]'),/Шаблоны роли/],
+  [leaf('.state/hosts.yml'),/ansible_port/]
+ ]){
+  await entry.hover()
+  await checkTreeTip(entry,pattern)
+ }
+ await page.keyboard.press('Escape')
+ assert.equal(await treeTip.count(),0)
+ await picker.focus()
+ await page.keyboard.press('ArrowDown')
+ await page.keyboard.press('Home')
+ await checkTreeTip(menu.locator('[data-path="work"]'),/Твои задания/)
+ await page.keyboard.press('End')
+ await checkTreeTip(leaf('compose.yaml'),/Docker Compose/)
+ await page.keyboard.press('Escape')
+ await checkSelected(true)
+ console.log('Tree descriptions on hover, keyboard focus and long press without switching files')
  // Expanding the editor docks the tree. Closing the tree frees the space.
  const editorWidth=async()=>page.locator('#editor').evaluate(el=>el.clientWidth)
  const narrow=await editorWidth()
