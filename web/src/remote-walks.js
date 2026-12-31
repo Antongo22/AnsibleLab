@@ -1,25 +1,17 @@
+import {kernel} from './targets.js'
 import {slide} from './slide.js'
 
 export const remoteWalks={
  '10':[
   slide('Какую систему видит команда?',
    'Если управлять серверами с Mac, где выполнится uname? Подпишем каждый ответ именем цели.',
-   {type:'walk',name:'kernel.yml · весь плейбук',text:`- hosts: web
-  gather_facts: false
-  tasks:
-    - ansible.builtin.command: uname -s
-      register: kernel
-      changed_when: false
-    - ansible.builtin.debug:
-        msg: >-
-          {{ inventory_hostname }}
-          {{ kernel.stdout }}`,
+   {type:'walk',name:'examples/kernel.yml',text:kernel,
     steps:[
-     [1,3,'Группа web включает два контейнера. Сбор фактов отключён, имя системы узнаем сами.'],
-     [4,6,'Команда читает имя ядра на каждом узле. У каждого узла своя переменная kernel с результатом.'],
-     [7,10,'Знак > соединит строки пробелом, дефис уберёт последний перенос. Получатся «blue Linux» и «green Linux».']
+     [1,3,'В .state/hosts.yml у группы web два контейнера. Сбор фактов отключён, имя ядра запросим сами.'],
+     [4,6,'command запускает uname -s на узле. register сохраняет ответ в kernel. Чтение ничего не меняет, поэтому укажем changed_when: false.'],
+     [7,10,'debug выводит имя из inventory и ответ команды из kernel.stdout. Знак > соединяет строки пробелом, дефис убирает последний перенос.']
     ]},
-   'В команде ansible-playbook -i .state/hosts.yml kernel.yml ключ -i выбирает список Linux-узлов. В журнале будут «blue Linux» и «green Linux». На самом Mac команда uname -s вернула бы Darwin.',
+   'Из корня AnsibleLab после ./lab up выполни ansible-playbook -i .state/hosts.yml examples/kernel.yml. В журнале появятся «blue Linux» и «green Linux». Порядок ответов может меняться.',
    'Что изменится при добавлении --limit green?',
    'Ansible выполнит обе задачи только на green. В журнале останется одно сообщение «green Linux».'),
   slide('Откуда взялся длинный словарь?',

@@ -210,6 +210,45 @@ function checkFrames(){
  }
 }
 
+function checkTargets(page){
+ const choices=all('[data-target]')
+ const code=all('.targets pre')
+ const inventory=read('../examples/intro/inventory.yml').trimEnd()
+ const play=read('../examples/intro/hello.yml').trimEnd()
+ const patterns=['web','blue','all','ungrouped','localhost','db']
+ const hosts=['blue, green','blue','blue, green','0 целей','localhost','0 целей']
+ const names=page.id==='inventory'
+ assert.equal(choices.length,names?6:2)
+ for(const [i,b] of choices.entries()){
+  if(i===1)press('ArrowDown')
+  else b.click()
+  assert.equal(b.getAttribute('aria-pressed'),'true')
+  assert.equal(all('[data-target][aria-pressed=true]').length,1)
+  if(names){
+   assert.equal(code[0].textContent,inventory)
+   assert.equal(code[1].textContent,play.replace('hosts: web','hosts: '+patterns[i]))
+   assert.equal(d.querySelector('.target-result strong:last-of-type').textContent,hosts[i])
+   const hits=all('.target-columns > .d-code .active').map(e=>e.textContent.trim())
+   assert.deepEqual(hits.filter(l=>l.endsWith('{}')),i<3?hosts[i].split(', ').map(h=>h+': {}'):[])
+   if(i===0)assert.ok(hits.includes('web:'))
+  }else{
+   assert.equal(code[0].textContent,read('../examples/kernel.yml').trimEnd())
+   const command='ansible-playbook -i '+(i?'.state/hosts.yml':'examples/intro/inventory.yml')+' examples/kernel.yml'
+   assert.equal(d.querySelector('.target-command code').textContent,command)
+   assert.equal(all('.target-map div').length,i?2:1)
+   const run=page.visual.runs[i]
+   assert.equal(run.command,command)
+   const results=all('.target-map strong').map(e=>e.textContent)
+   assert.deepEqual(results,i?['blue Linux','green Linux']:['blue Darwin','green Darwin'])
+   for(const msg of results)assert.ok(run.output.includes('"msg": "'+msg+'"'))
+   assert.match(run.output,/PLAY RECAP[\s\S]+blue +: ok=2[\s\S]+green +: ok=2/)
+   checkLog(d.querySelector('.target-output'),[run])
+  }
+ }
+ press('ArrowUp')
+ assert.equal(choices.at(-2).getAttribute('aria-pressed'),'true')
+}
+
 function checkWidget(){
  if($('vNext'))checkFrames()
  if(d.querySelector('.v-fix')){
@@ -288,7 +327,12 @@ try{
  w.eval(read('dist/app.js'))
  await delay(50)
  assert.ok(shown())
- assert.equal(full.length,218)
+ assert.equal(full.length,222)
+ assert.equal(address(lessonPlan[9]),'inventory/2')
+ assert.equal(address(lessonPlan[30]),'ssh/6')
+ for(const [ref,file] of [['inventory/4','examples/intro/inventory.yml'],['inventory/5','inventory.yml'],['10/4','examples/kernel.yml']]){
+  assert.equal(full.find(p=>address(p)===ref).visual.text,read('../'+file).trimEnd())
+ }
  assert.equal(full.filter(p=>p.visual.type==='syntax').length,30)
  assert.equal(full.filter(p=>p.visual.type==='practice').length,30)
  const screen=read('../examples/intro/screen.yml').trimEnd()
@@ -323,16 +367,16 @@ try{
  assert.equal(route(),'#docs/10/2')
  assert.deepEqual(all('#docTopics button').map(b=>b.dataset.topic),ids)
  topic('start').click()
- assert.equal(counter(),'01 / 218')
+ assert.equal(counter(),'01 / '+full.length)
  assert.ok($('docPrev').disabled)
  $('docPresent').click()
- for(let i=1;i<=218;i++){
+ for(let i=1;i<=full.length;i++){
   const hash=route()
   assert.ok(shown())
   assert.match(hash,/^#show\/[a-z0-9]+\/[1-9]$/)
   const [,id,key]=hash.split('/')
   assert.equal(hash,'#show/'+address(full[i-1]))
-  assert.equal(counter(),num(i)+' / 218')
+  assert.equal(counter(),num(i)+' / '+full.length)
   assert.equal(topic(id).getAttribute('aria-current'),'page',hash)
   assert.equal(step(key).getAttribute('aria-current'),'step',hash)
   if(hash==='#show/01/4'||hash==='#show/02/4'){
@@ -363,20 +407,21 @@ try{
    checkLog(d.querySelector('#docPage .demo-output .log-expand'),steps)
   }
   checkFiles()
+  if(full[i-1].visual.type==='targets')checkTargets(full[i-1])
   checkWidget()
   assert.equal(route(),hash)
   press('ArrowRight')
  }
- assert.equal(new Set(seen.values()).size,218)
- assert.deepEqual(kinds,{walk:20,scene:6,fix:19,site:1,preview:1,model:1,progress:1,experiment:14})
+ assert.equal(new Set(seen.values()).size,full.length)
+ assert.deepEqual(kinds,{walk:22,scene:6,fix:19,site:1,preview:1,model:1,progress:1,experiment:14})
  for(const id of ids)for(let k=1;k<=(/^\d+$/.test(id)?5:3);k++)assert.ok(seen.has('#show/'+id+'/'+k))
  assert.ok($('docNext').disabled)
  press('ArrowLeft')
- assert.equal(counter(),'217 / 218')
+ assert.equal(counter(),(full.length-1)+' / '+full.length)
  press('Home')
- assert.equal(counter(),'01 / 218')
+ assert.equal(counter(),'01 / '+full.length)
  press('End')
- assert.equal(counter(),'218 / 218')
+ assert.equal(counter(),full.length+' / '+full.length)
  $('docMenu').click()
  press('Escape')
  assert.ok(shown())
@@ -520,5 +565,5 @@ try{
  assert.equal(text('count'),'1 / 15')
  assert.deepEqual(errors,[])
  assert.equal($('toast').hidden,true,text('toast'))
- console.log('218 slides, interactive visuals, 45-slide class, deep links, practice and handoff OK')
+ console.log(full.length,'slides, interactive visuals, 45-slide class, deep links, practice and handoff OK')
 }finally{w.close()}

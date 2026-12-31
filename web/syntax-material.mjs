@@ -87,5 +87,9 @@ for(const id of Object.keys(examples).sort()){
  cases.push({id,run:v.commands,out:v.out,prepare:v.prepare,steps:v.steps})
 }
 assert.equal(cases.length,31)
-if(mode==='--cases')console.log(JSON.stringify(cases))
+if(mode==='--cases'){
+ const {runs}=full.find(page=>page.id==='ssh'&&page.key===6).visual
+ cases.push({id:'kernel',steps:runs,run:'examples/kernel.yml'})
+ console.log(JSON.stringify(cases))
+}
 else console.log('Syntax tables and example files verified for 15 exercises, 15 reference topics and the handoff')

@@ -100,7 +100,12 @@ export function examplePages(example){
   case 'ssh':return [
    [shell([3,3,3,3])],
    [shell([3,3,3]),output([1,0,0])],
-   [shell([3,3,0]),{label:'inventory.yml',text:'blue:\n  ansible_host: 127.0.0.1\n  ansible_port: 2222',lines:[0,0,3]}]
+   [shell([3,3,3]),{label:'Пример inventory.yml',text:`web:
+  hosts:
+    blue:
+      ansible_host: 127.0.0.1
+      ansible_user: student
+      ansible_port: 2222`,lines:[0,0,6]}]
   ]
   case '10':return [
    [file([0,1,0,1]),terminal([1,1,1,1])],

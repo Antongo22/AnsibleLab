@@ -50,6 +50,7 @@ lucide/dist/esm/icons/settings-2.mjs:
 lucide/dist/esm/icons/square-terminal.mjs:
 lucide/dist/esm/icons/square.mjs:
 lucide/dist/esm/icons/sun.mjs:
+lucide/dist/esm/icons/terminal.mjs:
 lucide/dist/esm/icons/trash.mjs:
 lucide/dist/esm/icons/user.mjs:
 lucide/dist/esm/icons/x.mjs:

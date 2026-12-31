@@ -125,7 +125,7 @@ try{
      syntax(panel,check)
      panel.querySelector('.modalHead button').click()
     }
-    for(const b of document.querySelectorAll('[data-frame],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
+    for(const b of document.querySelectorAll('[data-frame],[data-target],[data-input],[data-syntax],[data-release],#vPublish,#vPlan,#vApply')){
      b.click()
      inspect()
      if(b.id==='vPublish'){b.click();inspect()}
@@ -154,6 +154,26 @@ try{
   console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
   errors.push(...report.failures,...report.gaps)
  }
+ for(const w of [width,320]){
+  await page.setViewportSize({width:w,height})
+  for(const n of [10,31]){
+   await page.goto('https://lab.invalid/#class/'+n)
+   await page.locator('.targets').waitFor()
+   for(const option of await page.locator('[data-target]').all()){
+    await option.click()
+    assert.equal(await option.getAttribute('aria-pressed'),'true')
+    assert.ok(await page.locator('#docScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    if(n===31){
+     await page.locator('.target-output').click()
+     assert.match(await page.locator('#outputDialog .log-response').textContent(),/PLAY RECAP/)
+     await page.keyboard.press('Escape')
+     assert.equal(await option.getAttribute('aria-pressed'),'true')
+    }
+   }
+  }
+ }
+ await page.setViewportSize({width,height})
+ console.log('Target selection and local vs SSH on desktop and phone')
  // A missing first line must fail even when the remaining suffix looks valid.
  const journal=page.locator('#outputDialog[open]')
  for(const w of [width,320]){

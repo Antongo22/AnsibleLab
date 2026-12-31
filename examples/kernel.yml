@@ -1,0 +1,10 @@
+- hosts: web
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: uname -s
+      register: kernel
+      changed_when: false
+    - ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}
+          {{ kernel.stdout }}

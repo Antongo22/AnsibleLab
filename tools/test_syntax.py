@@ -30,7 +30,7 @@ def normalized(text, path, topic):
         return re.findall(r"--[\w-]+", text.split("options:")[-1])
     if topic == "galaxy":
         return text.split()
-    if topic in ("10", "11", "12", "15", "priority"):
+    if topic in ("10", "11", "12", "15", "priority", "kernel"):
         text = re.sub(r"(localhost:|127\.0\.0\.1:)\d+", r"\1PORT", text)
         # Parallel hosts can finish in either order. Sort complete responses,
         # keeping the message attached to the host that actually returned it.
@@ -74,6 +74,7 @@ def verify_syntax(path, env):
                         ignore=shutil.ignore_patterns(
                             "collections", "out", ".ansible", "secrets.yml", "label.txt", "notice.txt",
                             "cache.env", "policy.env", "log.env", "health.txt", "list.txt", "data"))
+    shutil.copy2(ROOT / "examples/kernel.yml", path / "examples/kernel.yml")
     env = dict(env, PATH=str(path / ".venv/bin")+os.pathsep+env["PATH"],
                ANSIBLE_HOME=str(path / ".state/ansible"), ANSIBLE_NOCOLOR="1",
                ANSIBLE_PAGER="cat", PAGER="cat", PYTHONWARNINGS="ignore:DSA is deprecated")
@@ -116,6 +117,9 @@ def verify_syntax(path, env):
                         raise RuntimeError(f"Syntax {topic}: содержимое {filename} не совпадает со слайдом")
                 if not output and not step["output"]:
                     continue
+                # The slides show a Mac. CI runs both the controller and the SSH targets on Linux.
+                if topic == "kernel" and "-i examples/intro/" in step["command"]:
+                    step["output"] = step["output"].replace("Darwin", os.uname().sysname)
                 expected = normalized(step["output"], path, topic)
                 actual = normalized(output, path, topic)
                 if actual != expected:

@@ -53,11 +53,11 @@ export const foundationTopics={
   'В этом опыте нет. Режим --check показывает прогноз. При обычном запуске те же строки могут сопровождать запись.'],
  inventory:[
   'Как сужается список целей',
-  'Плейбук hello.yml выбирает группу web. Дополнительными параметрами можно проверить выбор и оставить для запуска только одного участника.',
-  ['-i inventory.yml','Прочитать указанный список машин'],
-  ['--limit blue','Оставить из выбранных целей blue'],
-  ['--list-hosts','Показать имена без запуска задач'],
-  'Параметр -i принимает имя файла или папки. В examples/intro нужный файл уже задан через ansible.cfg. Ограничение --limit действует на один запуск. Остальные участники остаются в inventory.',
+  'В examples/intro плейбук hello.yml содержит строку hosts: web. В inventory.yml в группу web входят blue и green. Кого выберет команда?',
+  ['-i inventory.yml','Взять группы и имена из inventory.yml'],
+  ['--limit blue','Из двух участников web оставить только blue'],
+  ['--list-hosts','Показать выбранные имена без запуска задач'],
+  'В списке появится только blue. Убери --limit blue, и увидишь обоих участников web. Если в плейбуке выбрать hosts: green, ограничение --limit blue оставит пустой список.',
   'Найди обе цели до запуска',
   'Почему после ограничения остался один узел?',
   'В группу web входят и blue, и green. Параметр --limit blue оставляет только blue для этого запуска. Сама группа сохраняет обоих участников.'],
@@ -103,11 +103,11 @@ export const foundationTopics={
   'Файл с окончанием .pub содержит открытый ключ. Закрытая часть остаётся у владельца на ноутбуке.'],
  ssh:[
   'Что проверяет каждый способ входа',
-  'Если не удалось выполнить задачу, раздели проверку на три части. Исходная папка на ноутбуке — AnsibleLab.',
-  ['./lab status','Посмотреть сохранённые адреса'],
-  ['./lab ssh blue','Открыть сеанс на сервере blue'],
-  ['./lab ansible web -m ping','Проверить SSH и Python на обоих'],
-  'Наличие адреса в списке не гарантирует, что контейнер работает. После входа в учебный сервер команды выполняются внутри него. Перед следующим вызовом ./lab вернись на ноутбук командой exit.',
+  'В папке AnsibleLab команда ./lab up создаёт .state/hosts.yml. Сравни ручной вход на blue с проверкой всей группы web через Ansible.',
+  ['./lab status','Узнать порты blue и green на ноутбуке'],
+  ['./lab ssh blue','Открыть SSH-сеанс в контейнере blue'],
+  ['./lab ansible web -m ping','Проверить SSH и запуск Python на обоих узлах'],
+  'После входа hostname покажет blue. Команда exit вернёт тебя на ноутбук. Оттуда ./lab ansible читает .state/hosts.yml и подключается к каждому участнику web по его порту.',
   'Проверь обратный путь с сервера',
   'Почему путь ./lab перестаёт работать сразу после входа в учебный сервер?',
   'Команды выполняются в контейнере. Файл lab находится на ноутбуке. После exit терминал снова работает с файлами ноутбука.'],
@@ -156,11 +156,7 @@ export const foundationTopics={
 
 // The examples are displayed as text. No command on a practice slide is executed.
 const screen=baseSyntax.yaml.files['screen.yml']
-const inventory=`# inventory.yml
-web:
-  hosts:
-    blue: {}
-    green: {}`
+const inventory=baseSyntax.inventory.files['inventory.yml']
 const listHosts='ansible-playbook hello.yml --list-hosts'
 const localCommand="ansible blue -m command -a 'uname -s'"
 const versionPlan='ansible-playbook label.yml --check --diff -e release=v2'
@@ -268,16 +264,16 @@ export const foundationDemos={
   lead:'Сколько имён попадёт в запуск? Сравни группу web, ограничение одним узлом и имя, которого в группе нет.',
   notes:'Плейбук hello.yml выбирает группу через hosts: web. Параметр --limit сужает выбор. Параметр --list-hosts выводит итоговый список, поэтому ни одна задача плейбука пока не выполняется.',
   cases:[
-   {label:'Вся группа',name:'Список целей и команда просмотра',
-    code:inventory+'\n\n'+listHosts,mark:[2,4,5],
+   {label:'Вся группа',name:'examples/intro/inventory.yml',
+    code:inventory,command:listHosts,mark:[6,8,9],
     out:'hosts (2):\n  blue\n  green',
     why:'Оба имени входят в web. Дополнительных ограничений в команде нет.'},
-   {label:'Только blue',name:'Тот же inventory с ограничением',
-    code:inventory+'\n\n'+listHosts+' --limit blue',mark:[4,7],
+   {label:'Только blue',name:'examples/intro/inventory.yml',
+    code:inventory,command:listHosts+' --limit blue',mark:[8],
     out:'hosts (1):\n  blue',
     why:'Из двух участников web только blue совпал с именем после --limit.'},
-   {label:'Имя red',name:'Ограничение неизвестным именем',
-    code:inventory+'\n\n'+listHosts+' --limit red',mark:[4,5,7],
+   {label:'Имя red',name:'examples/intro/inventory.yml',
+    code:inventory,command:listHosts+' --limit red',mark:[7,8,9],
     out:'Нет подходящих узлов',
     why:'Параметр --limit отбирает известные узлы. Он не добавит отсутствующий сервер red.'}
   ]

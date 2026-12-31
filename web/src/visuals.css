@@ -157,3 +157,10 @@
  .presenting .d-flow b{font-size:20px}
  .presenting .d-flow small{font-size:16px}
 }
+/* Keep the longer inventory walkthrough visible with the answer expanded. */
+@media(min-width:950px) and (min-height:781px){
+ .presenting .d-code.v-walk pre:has(.v-line:nth-child(13)){
+  font-size:clamp(16px,min(1.34cqw,2.18dvh),27px);
+  line-height:1.4;padding-block:.55em
+ }
+}
