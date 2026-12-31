@@ -1,7 +1,10 @@
 import './syntax.css'
-import {Check,ChevronLeft,ChevronRight,Copy,FileText,SquareTerminal,X} from 'lucide'
+import {ArrowLeft,Check,ChevronLeft,ChevronRight,Copy,FileText,SquareTerminal,X} from 'lucide'
 import {syntaxFor} from './syntax.js'
 import {taskIntro} from './task-syntax.js'
+import {introSnippets} from './syntax-intro.js'
+import {taskSnippets} from './syntax-task-fragments.js'
+import {exampleFragment} from './syntax-example.js'
 
 export function setupSyntax({root,full,icon,esc,formatCode}){
  const dialog=document.createElement('dialog')
@@ -18,6 +21,7 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
   const lead=copy.querySelector('p')
   const note=parent.querySelector('[data-syntax-note],#docNotes p')
   const visual=parent.querySelector('.d-visual')
+  visual.parentElement.classList.add('syntax-slide')
   const prefix=inline?'syntax':'quickSyntax'
   const heading=copy.querySelector('h1,h3')
   const task=full.find(p=>p.id===page.id&&p.key===9)
@@ -26,19 +30,17 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
    const parts=Math.ceil(rows.length/4)
    for(let i=0;i<parts;i++){
     const offset=n=>Math.ceil(n*rows.length/parts)
-    pages.push({kind,label,rows:rows.slice(offset(i),offset(i+1))})
+    pages.push({kind,label,part:i,rows:rows.slice(offset(i),offset(i+1))})
    }
   }
-  const controls=`<div class="syntax-controls">
-    <div class="v-choices">
-     <button id="${prefix}Explain" aria-pressed="true" aria-controls="${prefix}Table">Разбор</button>
-     <button id="${prefix}Example" aria-pressed="false" aria-controls="${prefix}Code">Код и вывод</button>
-    </div>
+  copy.insertAdjacentHTML('beforeend',`<div class="syntax-controls">
     <div class="syntax-pager">
      <button aria-label="Предыдущая часть разбора">${icon(ChevronLeft,18)}</button>
      <span aria-live="polite"></span>
      <button aria-label="Следующая часть разбора">${icon(ChevronRight,18)}</button>
-    </div></div>`
+    </div>
+    <button class="syntax-toggle" id="${prefix}Example" aria-controls="${prefix}Code" aria-expanded="false"></button>
+   </div>`)
   const terminal=(title,code)=>`<div class="d-caption">${icon(SquareTerminal,16)} ${esc(title)}
     ${copyButton('Скопировать команду')}</div><pre>${esc(code)}</pre>`
   const commands=`<div class="d-code syntax-commands">
@@ -49,62 +51,78 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
     <div class="d-caption">${icon(FileText,16)}
      ${example.fragment?'Фрагмент · ':''}${files.length>1?`<select aria-label="Файл примера">${files.map(([name])=>`<option>${esc(name)}</option>`).join('')}</select>`:esc(files[0]?.[0]||'')}
      ${copyButton('Скопировать код примера')}</div><pre></pre></div>`
-  visual.innerHTML=controls+`<div class="d-table syntax-table" id="${prefix}Table"></div>
-   <div id="${prefix}Code" hidden>${files.length?source:commands}</div>`
-  if(files.length)copy.insertAdjacentHTML('beforeend',commands)
-  const pager=visual.querySelector('.syntax-pager')
+  visual.innerHTML=`<div class="syntax-pair">
+    <div class="d-code syntax-fragment">
+     <div class="d-caption">${icon(FileText,16)}<span></span>${copyButton('Скопировать фрагмент')}</div>
+     <pre></pre>
+    </div>
+    <div class="d-table syntax-table" id="${prefix}Table"></div>
+   </div>
+   <div class="syntax-pair syntax-run" id="${prefix}Code" hidden>${files.length?source:''}${commands}</div>`
+  const pager=copy.querySelector('.syntax-pager')
   const [prev,next]=pager.querySelectorAll('button')
-  const [explain,exampleBtn]=visual.querySelectorAll('.v-choices button')
-  const table=visual.querySelector('.syntax-table')
-  const code=visual.querySelector('#'+prefix+'Code')
-  const shell=copy.querySelector('.syntax-commands')
-  const picker=visual.querySelector('select')
+  const toggle=copy.querySelector('.syntax-toggle')
+  const pair=visual.querySelector('.syntax-pair')
+  const fragment=pair.querySelector('.syntax-fragment')
+  const pre=fragment.querySelector('pre')
+  const table=pair.querySelector('.syntax-table')
+  const run=visual.querySelector('.syntax-run')
+  const picker=run.querySelector('select')
   function file(){
-   visual.querySelector('.syntax-source pre').innerHTML=formatCode(files[picker?.selectedIndex||0][1])
+   run.querySelector('.syntax-source pre').innerHTML=formatCode(files[picker?.selectedIndex||0][1])
   }
   if(files.length)file()
   if(picker)picker.onchange=file
-  let index=0,showCode=false
-  function context(){
-   const kind=showCode?'example':pages[index].kind
-   if(kind==='example'){
-    heading.textContent=example.title
-    lead.textContent=example.note
-    if(showCode&&shell)note.textContent=example.note
-    else if(!example.setup.length)note.textContent='У каждой команды есть действие и номер урока. В примере выбран урок 01, поэтому первая строка вывода совпадает с заголовком этого урока.'
-    else if(showCode)note.textContent='Первые строки показывают подготовку окружения. Ниже видны сама команда и фрагмент её вывода. На слайде данные уже подготовлены.'
-    else note.textContent='На вкладке «Код и вывод» можно сопоставить строки примера с результатом.'+
-     (files.length>1?' В списке над кодом доступны все файлы этого примера.':' Вернувшись к разбору, ты окажешься на той же части таблицы.')
-   }else{
-    heading.textContent=kind==='task'?task.title:page.title
-    lead.textContent=kind==='task'?taskIntro[example.id]:page.lead
-    note.textContent=page.notes
+  let index=0
+  // Only link literal matches. Some rows describe indentation or a general rule.
+  function linkRows(){
+   for(const row of table.querySelectorAll('tbody tr')){
+    const token=row.cells[0].textContent
+    if(token.length<2)continue
+    const word=/^\w+$/.test(token)?new RegExp('\\b'+token+'\\b'):null
+    const matches=Array.from(pre.children).filter(line=>word?word.test(line.textContent):line.textContent.includes(token))
+    if(!matches.length)continue
+    row.tabIndex=0
+    const highlight=active=>{
+     for(const line of matches)line.classList.toggle('syntax-match',active)
+    }
+    row.onmouseenter=row.onfocus=()=>highlight(true)
+    row.onmouseleave=row.onblur=()=>highlight(row.matches(':hover,:focus'))
    }
+  }
+  function context(){
+   const kind=pages[index].kind
+   const demo=!run.hidden||kind==='example'
+   heading.textContent=demo?example.title:kind==='task'?task.title:page.title
+   lead.hidden=demo
+   if(!demo)lead.textContent=kind==='task'?taskIntro[example.id]:page.lead
+   note.textContent=demo?example.note:page.notes
   }
   function paint(value){
    index=Math.max(0,Math.min(pages.length-1,value))
-   const {label,rows}=pages[index]
+   const {kind,label,part,rows}=pages[index]
+   const snippet=kind==='intro'?{label:'Пример',text:introSnippets[example.id]}:
+    kind==='task'?{label:'Фрагмент к заданию',text:taskSnippets[example.id][part]}:
+    exampleFragment(example,part)
+   fragment.querySelector('span').textContent=snippet.label
+   pre.innerHTML=formatCode(snippet.text).split('\n').map(line=>`<span>${line}</span>`).join('\n')
    table.innerHTML=`<table><thead><tr><th>${esc(label)}</th><th>Как читать</th></tr></thead>
     <tbody>${rows.map(([token,text])=>`<tr><td>${esc(token)}</td><td>${esc(text)}</td></tr>`).join('')}</tbody></table>`
+   linkRows()
    pager.querySelector('span').textContent=(index+1)+' / '+pages.length
    prev.disabled=index===0
    next.disabled=index===pages.length-1
    context()
   }
-  function toggle(active){
-   showCode=active
-   explain.setAttribute('aria-pressed',!active)
-   exampleBtn.setAttribute('aria-pressed',active)
+  function showRun(active){
+   pair.hidden=active
+   run.hidden=!active
    pager.hidden=active||pages.length===1
-   table.hidden=active
-   code.hidden=!active
-   if(shell)shell.hidden=!active
-   lead.hidden=active&&!!shell
-   copy.classList.toggle('has-commands',active&&!!shell)
+   toggle.setAttribute('aria-expanded',active)
+   toggle.innerHTML=active?icon(ArrowLeft,17)+'К разбору':icon(SquareTerminal,17)+'Запуск и вывод'
    context()
   }
-  explain.onclick=()=>toggle(false)
-  exampleBtn.onclick=()=>toggle(true)
+  toggle.onclick=()=>showRun(run.hidden)
   prev.onclick=()=>paint(index-1)
   next.onclick=()=>paint(index+1)
   for(const button of parent.querySelectorAll('.syntax-copy')){
@@ -121,13 +139,12 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
    }
   }
   paint(0)
-  if(shell)shell.hidden=true
-  pager.hidden=pages.length===1
+  showRun(false)
   return delta=>{
-   if(showCode&&picker){
+   if(!run.hidden&&picker){
     picker.selectedIndex=Math.min(files.length-1,Math.max(0,picker.selectedIndex+delta))
     file()
-   }else if(!showCode)paint(index+delta)
+   }else if(run.hidden)paint(index+delta)
    else return false
    return true
   }

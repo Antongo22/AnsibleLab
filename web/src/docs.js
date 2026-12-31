@@ -176,7 +176,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   $('docPresent').querySelector('span').textContent=presentLabel
   $('docPresent').title=presentLabel
   $('docPresent').setAttribute('aria-label',presentLabel)
-  $('docStepKeys').hidden=!['scene','walk','practice'].includes(item.visual.type)
+  $('docStepKeys').hidden=!['scene','walk','practice','syntax'].includes(item.visual.type)
   root.querySelector('.d-breadcrumb').textContent=paced()?'Лекция · 90 мин':'Документация'
   if($('docDeep'))$('docDeep').onclick=()=>expandTopic(show)
   if($('docDemo'))$('docDemo').onclick=()=>practice.open(item)
@@ -428,12 +428,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   else if(e.code==='KeyF')screen()
   else if(e.code==='KeyD'&&$('docDemo'))$('docDemo').click()
   else if(e.code==='KeyB'&&!$('docBash').hidden)$('docBash').click()
-  else if(e.code==='KeyS'){
-   if($('docSyntaxQuick').hidden){
-    const showCode=$('syntaxCode').hidden
-    $(showCode?'syntaxExample':'syntaxExplain').click()
-   }else $('docSyntaxQuick').click()
-  }
+  else if(e.code==='KeyS')$($('docSyntaxQuick').hidden?'syntaxExample':'docSyntaxQuick').click()
   else if(e.code==='KeyT'&&!$('docTheory').hidden)$('docTheory').click()
   else if(e.code==='KeyG')$('docTerms').click()
   else if(e.code==='KeyA')toggleAnswer()

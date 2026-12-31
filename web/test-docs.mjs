@@ -42,8 +42,15 @@ const kinds={walk:0,scene:0,fix:0,site:0,preview:0,model:0,progress:0,experiment
 function checkSyntax(v){
  assert.equal($('docSyntaxQuick').hidden,true)
  const actual=[]
+ const fragment=d.querySelector('#docPage .syntax-fragment pre')
  const next=d.querySelector('#docPage .syntax-pager button:last-child')
  for(let i=0;i<20;i++){
+  assert.ok(!fragment.closest('[hidden]')&&!$('syntaxTable').closest('[hidden]'),route())
+  assert.ok(fragment.textContent.trim().length>0,route())
+  if(v.id==='05'){
+   const pattern=[/when: item.active/,/when: item.enabled/,/disks:/,/mounted: true/,/when: item.mounted/,/item.size \| string/][i]
+   assert.match(fragment.textContent,pattern)
+  }
   const rows=all('#syntaxTable tbody tr')
   assert.ok(rows.length>0&&rows.length<=4)
   for(const tr of rows)actual.push(Array.from(tr.cells,td=>td.textContent))
@@ -51,9 +58,9 @@ function checkSyntax(v){
   press('ArrowDown')
  }
  assert.deepEqual(actual,v.groups.flatMap(group=>group.rows),route())
- const last=text('syntaxTable')
+ const last=text('syntaxTable'),snippet=fragment.textContent
  press('s','KeyS')
- assert.ok($('syntaxTable').hidden&&!$('syntaxCode').hidden)
+ assert.ok($('syntaxTable').closest('[hidden]')&&!$('syntaxCode').hidden)
  assert.equal(text('slideTitle'),v.title)
  const commands=all('#docPage .syntax-commands pre').map(pre=>pre.textContent)
  assert.deepEqual(commands,[v.prepare,v.commands,v.out].filter(Boolean))
@@ -62,8 +69,9 @@ function checkSyntax(v){
   assert.equal(d.querySelector('#docPage .syntax-source pre').textContent,src)
  }
  press('s','KeyS')
- assert.ok(!$('syntaxTable').hidden&&$('syntaxCode').hidden)
+ assert.ok(!$('syntaxTable').closest('[hidden]')&&$('syntaxCode').hidden)
  assert.equal(text('syntaxTable'),last)
+ assert.equal(fragment.textContent,snippet)
  for(let i=0;i<20&&!d.querySelector('#docPage .syntax-pager button').disabled;i++)press('ArrowUp')
 }
 
@@ -402,9 +410,11 @@ try{
    const lines=d.querySelector('.v-walk').innerHTML
    press('s','KeyS')
    assert.ok($('syntaxDialog').open)
+   assert.match(d.querySelector('#syntaxDialog .syntax-fragment pre').textContent,/release: v1/)
    const tokens=text('quickSyntaxTable')
    press('ArrowRight')
    assert.notEqual(text('quickSyntaxTable'),tokens)
+   assert.match(d.querySelector('#syntaxDialog .syntax-fragment pre').textContent,/inventory_hostname/)
    $('quickSyntaxExample').click()
    assert.match(text('quickSyntaxCode'),/job: backup/)
    press('Escape')

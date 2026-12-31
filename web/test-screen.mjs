@@ -66,9 +66,18 @@ try{
     }
    }
    function syntax(container,inspect){
-    const [explain,example]=container.querySelectorAll('.syntax-controls .v-choices button')
+    const example=container.querySelector('.syntax-toggle')
     const next=container.querySelector('.syntax-pager button:last-child')
-    const verify=()=>{inspect();syntaxViews++}
+    const fragment=container.querySelector('.syntax-fragment')
+    const table=container.querySelector('.syntax-table')
+    const verify=()=>{
+     inspect()
+     syntaxViews++
+     if(example.getAttribute('aria-expanded')==='true')return
+     const a=fragment.getBoundingClientRect(),b=table.getBoundingClientRect()
+     if(!a.width||!b.width||!fragment.querySelector('pre').textContent.trim()||
+       a.right>b.left||Math.abs(a.top-b.top)>1)failures.push(location.hash+' syntax columns')
+    }
     verify()
     for(let i=0;!next.disabled&&i<20;i++){next.click();verify()}
     if(!next.disabled)failures.push(location.hash+' syntax navigation')
@@ -79,7 +88,8 @@ try{
      option.parentNode.dispatchEvent(new Event('change'))
      verify()
     }
-    explain.click()
+    example.click()
+    verify()
    }
    for(let i=0;i<total;i++){
     const inspect=()=>{
@@ -142,6 +152,27 @@ try{
   console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
   errors.push(...report.failures,...report.gaps)
  }
+ await page.goto('https://lab.invalid/#show/05/7')
+ const field=page.locator('#syntaxTable tbody tr').filter({hasText:'item.name'})
+ const mark=page.locator('#docPage .syntax-match')
+ await field.hover()
+ assert.match(await mark.textContent(),/msg: .*item.name/)
+ await page.mouse.move(0,0)
+ assert.equal(await mark.count(),0)
+ await field.focus()
+ assert.match(await mark.textContent(),/msg: .*item.name/)
+ await page.keyboard.press('ArrowDown')
+ assert.equal(await mark.count(),0)
+ assert.match(await page.locator('#docPage .syntax-fragment pre').textContent(),/item.enabled/)
+ for(const w of [320,390]){
+  await page.setViewportSize({width:w,height:820})
+  const fragment=await page.locator('#docPage .syntax-fragment').boundingBox()
+  const table=await page.locator('#syntaxTable').boundingBox()
+  assert.ok(fragment.y+fragment.height<=table.y)
+  assert.ok(await page.locator('#docScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await page.setViewportSize({width,height})
+ console.log('Syntax comparison, row highlighting and stacked layout on phones')
  await checkReading(page,solutionRequests,dir)
  await page.goto('https://lab.invalid/#01')
  const content=page.locator('#editor .cm-content')
