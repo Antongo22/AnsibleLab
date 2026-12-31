@@ -130,11 +130,13 @@ try{
      inspect()
      if(b.id==='vPublish'){b.click();inspect()}
     }
-    const topic=location.hash.split('/')[1]
-    if(hash==='show'&&/^\d\d$/.test(topic)&&!theory.has(topic)){
+    // In the paced lecture the hash contains the slide number, not the lesson ID.
+    const topic=topics[i]
+    if(/^\d\d$/.test(topic)&&!theory.has(topic)){
+     if($('docTheory').hidden)failures.push(topic+' hidden theory')
      $('docTheory').click()
      const panel=$('docCompanion')
-     if(!panel.open)failures.push(topic+' missing theory')
+     if(!panel.open||!$('partName').textContent.startsWith('Урок '+topic+' ·'))failures.push(topic+' missing theory')
      for(const option of panel.querySelectorAll('option')){
       option.selected=true
       option.parentNode.dispatchEvent(new Event('change'))
@@ -146,7 +148,7 @@ try{
     }
     if(i+1<total)$('docNext').click()
    }
-   if(!$('docNext').disabled||hash==='show'&&theory.size!==15)failures.push('missing pages')
+   if(!$('docNext').disabled||theory.size!==15)failures.push('missing pages')
    return {failures,states,syntaxViews,variants,files,gaps:[...gaps]}
   },{total:pages.length,hash,topics:pages.map(item=>item.id)})
   console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
@@ -179,6 +181,30 @@ try{
  }
  await page.setViewportSize({width,height})
  console.log('Full template output, long transcripts and last command on desktop and phone')
+ for(const w of [width,320]){
+  await page.setViewportSize({width:w,height})
+  const lessonUrl=w===width?'#class/28':'#show/09/7'
+  await page.goto('https://lab.invalid/'+lessonUrl)
+  if(w===width)await page.keyboard.press('t')
+  else await page.locator('#docTheory').click()
+  const chooser=page.locator('#docCompanion select')
+  const index=await chooser.locator('option').evaluateAll(options=>options.findIndex(o=>o.textContent.includes('Схема.')))
+  assert.ok(index>=0)
+  await chooser.selectOption({index})
+  const flow=page.locator('#docCompanion .role-flow')
+  for(const [i,days] of [7,14,30].entries()){
+   await flow.locator('button').nth(i).click()
+   assert.equal(await flow.locator('.role-files div:last-child strong').textContent(),'KEEP_DAYS='+days)
+   assert.ok(await flow.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  await flow.locator('summary').click()
+  assert.match(await flow.locator('pre').textContent(),/custom.yml -e days=30[\s\S]*PLAY RECAP[\s\S]*KEEP_DAYS=30$/)
+  assert.ok(await page.locator('#docCompanion .reading').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await page.keyboard.press('Escape')
+  assert.ok(page.url().endsWith(lessonUrl))
+ }
+ await page.setViewportSize({width,height})
+ console.log('Lesson 09 role parameters on desktop and phone')
  await page.goto('https://lab.invalid/#show/05/7')
  const field=page.locator('#syntaxTable tbody tr').filter({hasText:'item.name'})
  const mark=page.locator('#docPage .syntax-match')

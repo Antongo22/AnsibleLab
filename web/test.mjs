@@ -118,6 +118,22 @@ try {
   assert.ok($('reading').textContent.length>500)
   assert.ok(!$('answer')&&!$('opt-answer'))
   const editor=$('editor').textContent
+  if(id==='09'){
+   const section=Array.from(d.querySelectorAll('.read-part')).find(p=>p.querySelector('.role-flow'))
+   assert.ok(section)
+   const blocks=Array.from(d.querySelectorAll('.read-part pre code'),el=>el.textContent.trimEnd())
+   for(const name of [...Object.keys(syntax.files),'custom.yml']){
+    assert.ok(blocks.includes(read('../examples/syntax/09/'+name).trimEnd()),name)
+   }
+   const buttons=section.querySelectorAll('.role-options button')
+   for(const [i,days] of [[0,7],[1,14],[2,30],[1,14],[0,7]]){
+    buttons[i].click()
+    assert.equal(buttons[i].getAttribute('aria-pressed'),'true')
+    assert.equal(section.querySelector('.role-files div:last-child strong').textContent,'KEEP_DAYS='+days)
+    assert.ok(section.querySelector('.role-flow pre code').textContent.endsWith('$ cat policy.env\nKEEP_DAYS='+days))
+   }
+   assert.equal($('editor').textContent,editor)
+  }
   const panel=Array.from(d.querySelectorAll('.read-part')).find(p=>p.querySelector('h2').textContent==='Разбор синтаксиса')
   assert.ok(panel,id)
   const rows=Array.from(panel.querySelectorAll('tbody tr'),tr=>Array.from(tr.cells,td=>td.textContent))

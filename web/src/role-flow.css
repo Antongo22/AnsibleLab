@@ -1,0 +1,35 @@
+.role-flow{container-type:inline-size;margin:1em 0 1.25em;line-height:1.4;border:1px solid var(--border);border-radius:14px;padding:1em;background:var(--hover);color:var(--ink)}
+.role-flow figcaption{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;justify-content:space-between;font-size:.95em;font-weight:650;color:var(--fg);margin-bottom:.65em}
+.role-options{display:flex;gap:.45em;flex-wrap:wrap}
+.role-options button{background:var(--paper);color:var(--ink);border:1px solid var(--border);padding:.5em .8em;border-radius:8px;white-space:normal;font-size:.88em}
+.role-options button:hover,.role-options button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+.role-options button[aria-pressed=true]{background:var(--light);font-weight:650}
+.role-command{font:.86em/1.5 var(--mono);background:#111c33;color:#d9e8ff;padding:.65em .9em;border-radius:8px}
+.role-command::before{content:'❯ ';color:#8bc2ff}
+.role-sources,.role-files{display:grid;align-items:stretch;gap:.6em}
+.role-sources{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.7em}
+.role-sources div,.role-files div{display:grid;align-content:center;gap:.3em;border:1px solid var(--border);border-radius:9px;padding:.65em .8em;background:var(--paper)}
+.role-sources .chosen{color:var(--blue);background:var(--light);border-color:var(--blue)}
+.role-sources span,.role-files span{font-size:.82em}
+.role-flow strong{font:550 .9em/1.45 var(--mono)}
+.role-sources .chosen strong{color:var(--blue)}
+.role-sources .chosen strong::before{content:'✓ '}
+.role-action{margin:.5em 0;display:flex;gap:.65em;align-items:center;justify-content:center;font-size:.83em}
+.role-files{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.role-files .role-arrow,.role-action span{color:var(--blue);font-size:1.5em;align-self:center}
+.role-files div:last-child{background:#102e32;border-color:#235454;color:#c5e1e3}
+.role-files div:last-child strong{color:#97f2cb}
+.role-reason{font-size:.91em;margin:.7em 0}
+.role-flow summary{cursor:pointer;color:var(--blue);font-size:.88em;font-weight:600}
+.role-flow details pre{margin-bottom:0}
+@container(max-width:530px){
+ .role-sources,.role-files{grid-template-columns:minmax(0,1fr);gap:.36em}
+ .role-sources div,.role-files div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35em;padding:.5em .65em}
+ .role-files .role-arrow{justify-self:center;line-height:.75;transform:rotate(90deg)}
+ .role-options{width:100%}
+ .role-options button{flex:1 0 auto;padding:.55em .45em}
+}
+@media(min-width:950px) and (max-height:800px){
+ #docCompanion .role-flow{font-size:.93em;margin:.65em 0;padding:.85em}
+ #docCompanion .role-flow .role-action{margin:.25em 0}
+}

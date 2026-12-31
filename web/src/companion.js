@@ -1,4 +1,5 @@
 import {parseLesson,readingSections} from './lesson.js'
+import {mountRoleFlow} from './role-flow.js'
 import {course} from './course.js'
 import {ArrowLeft,ArrowRight,X} from 'lucide'
 
@@ -21,6 +22,7 @@ export function setupCompanion({root,icon,esc,md}){
   i=pos
   list.selectedIndex=i
   body.innerHTML=md.render(parts[i].body)
+  mountRoleFlow(body)
   // Links to workspace files are handled in the lesson editor.
   for(const a of body.querySelectorAll('a'))a.replaceWith(a.textContent)
   body.scrollTop=0

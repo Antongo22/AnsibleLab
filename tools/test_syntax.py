@@ -40,6 +40,32 @@ def normalized(text, path, topic):
     return text.splitlines()
 
 
+def verify_retention(path, env, initial_log):
+    """Replay the role parameters, extra variables and repeat in lesson 09."""
+    directory = path / "examples/syntax/09"
+    policy = directory / "policy.env"
+    # The syntax example has already created the file with the default 7.
+    for playbook, override, days, changed in [
+        ("custom.yml", False, 14, 1),
+        ("custom.yml", True, 30, 1),
+        ("custom.yml", False, 14, 1),
+        ("example.yml", False, 7, 1),
+        ("example.yml", True, 30, 1),
+        ("example.yml", True, 30, 0),
+    ]:
+        command = ["ansible-playbook", playbook]
+        if override:
+            command.extend(["-e", "days=30"])
+        result = sp.run(command, cwd=directory, env=env, stdin=sp.DEVNULL,
+                        capture_output=True, text=True, timeout=60, check=True)
+        if (policy.read_text() != f"KEEP_DAYS={days}\n" or policy.stat().st_mode & 0o777 != 0o640
+                or f"changed={changed}" not in result.stdout):
+            raise RuntimeError(f"Unexpected result for {command}: {policy.read_text()!r}\n{result.stdout}")
+        if changed and normalized(result.stdout, path, "09") != normalized(initial_log, path, "09"):
+            raise RuntimeError(f"Lesson 09 log differs for {command}: {result.stdout}")
+    print("✓ 09 retention: role parameter, override, defaults and repeat", flush=True)
+
+
 def verify_syntax(path, env):
     cases = json.loads(sp.check_output(
         ["node", "web/syntax-material.mjs", "--cases"], cwd=ROOT, text=True))
@@ -95,6 +121,9 @@ def verify_syntax(path, env):
                 if actual != expected:
                     diff = difflib.unified_diff(expected, actual, "slide", "stdout", lineterm="")
                     raise RuntimeError(f"Syntax {topic}: {step['command']}\n" + "\n".join(diff)[:1700])
+            if topic == "09":
+                play = next(s for s in case["steps"] if s["command"].startswith("ansible-playbook "))
+                verify_retention(path, env, play["output"])
             print("✓ Syntax", topic, flush=True)
         finally:
             if server:

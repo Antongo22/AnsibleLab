@@ -241,7 +241,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   $('docPrev').disabled=pos===0
   $('docNext').disabled=pos===pages.length-1
   $('docLine').style.width=(pos+1)/pages.length*100+'%'
-  $('docTheory').hidden=paced()||!/^\d+$/.test(item.id)
+  $('docTheory').hidden=!/^\d+$/.test(item.id)
   $('docBash').hidden=!/^\d+$/.test(item.id)
   const lesson=practiceNumber()
   const label=lesson?'К заданию '+num(lesson):'Итоги курса'

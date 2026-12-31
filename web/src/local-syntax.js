@@ -277,7 +277,7 @@ count={{ packages | length }}
    'roles/retention/templates/policy.j2':'KEEP_DAYS={{ days }}'
   },
   run:'ansible-playbook examples/syntax/09/example.yml\ncat examples/syntax/09/policy.env',
-  note:'Роль записывает срок хранения копий в файл. Значение days по умолчанию равно 7. С параметром -e days=14 в файле будет KEEP_DAYS=14. Сами копии роль не меняет.',
+  note:'Роль записывает срок хранения копий в файл. Значение days по умолчанию равно 7. С параметром -e days=30 в файле будет KEEP_DAYS=30. Сами копии роль не меняет.',
   rows:[
    ['hosts: localhost','Выбрать узел один раз в основном плейбуке'],
    ['gather_facts: false','Отключить сбор сведений об ОС'],

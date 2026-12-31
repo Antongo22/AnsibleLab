@@ -86,7 +86,7 @@ export const exampleNotes={
  '09':[
   'В списке roles указана роль retention. Ansible откроет её папку и выполнит задачи из tasks/main.yml для localhost.',
   'Из defaults/main.yml роль получает days равным 7. Модуль template в задачах роли использует это значение при обработке шаблона.',
-  'В policy.j2 вместо days подставится 7, и модуль запишет KEEP_DAYS=7 в policy.env с правами 0640. С -e days=14 в файле будет KEEP_DAYS=14.'
+  'В policy.j2 вместо days подставится 7, и модуль запишет KEEP_DAYS=7 в policy.env с правами 0640. С -e days=30 в файле будет KEEP_DAYS=30.'
  ],
  galaxy:[
   'Файл requirements.yml перечисляет нужные коллекции. Для community.general указана версия 14.1.0, поэтому при установке будет выбрана именно она.',

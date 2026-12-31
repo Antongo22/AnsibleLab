@@ -1,4 +1,5 @@
 import {parseLesson,readingSections} from './lesson.js'
+import {mountRoleFlow} from './role-flow.js'
 import './style.css'
 import {setupDocs} from './docs'
 import {setupEditorFiles} from './editor-files.js'
@@ -205,6 +206,7 @@ function renderReading(){
   const sections=readingSections(chapter)
   html('reading',`<label class="read-index">К разделу<select id="readSection">${sections.map(({title},i)=>`<option value="${i}">${i+1}. ${esc(title.replaceAll('`',''))}</option>`).join('')}</select></label>
    ${sections.map(({title,body},i)=>`<div class="read-part" id="part${i}"><h2>${md.renderInline(title)}</h2>${md.render(body)}</div>`).join('')}`)
+  mountRoleFlow($('reading'))
   $('readSection').onchange=e=>{
    const rect=$('part'+e.target.value).getBoundingClientRect()
    $('reading').scrollTop+=rect.top-$('reading').getBoundingClientRect().top-e.target.parentNode.offsetHeight-10
