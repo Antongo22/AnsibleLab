@@ -12,7 +12,6 @@ export const remoteSyntax={
         msg: "{{ inventory_hostname }} → {{ link.ping }}"`
   },
   run:'ansible-playbook -i .state/hosts.yml examples/syntax/10/example.yml',
-  out:'blue → online',
   note:'Каждый узел вернёт своё имя и слово online. Для blue появится «blue → online», для green — «green → online». При data: ready поменяется только последнее слово.',
   rows:[
    ['ansible-playbook','Запускает задачи из файла example.yml'],
@@ -46,7 +45,6 @@ workers: 2`,
    'host_vars/blue.yml':`workers: 4`
   },
   run:'ansible-playbook -i .state/hosts.yml examples/syntax/11/example.yml',
-  out:'blue api × 4',
   note:'В примере для blue указаны четыре рабочих процесса, для green — два. При workers: 3 в group_vars/web.yml поменяется только green. У blue остаётся собственная настройка.',
   rows:[
    ['-i .state/hosts.yml','Взять список узлов стенда из папки .state'],
@@ -80,7 +78,6 @@ workers: 2`,
           Права {{ folder.stat.mode }}`
   },
   run:'ansible-playbook -i .state/hosts.yml examples/syntax/12/example.yml',
-  out:'Владелец student',
   note:'Владелец домашней папки — student. Если задать путь /, модуль покажет владельца корневой папки root. В обоих случаях задача выполняется без повышения прав от имени student.',
   rows:[
    ['-i .state/hosts.yml','Список серверов содержит имя пользователя SSH'],
@@ -95,7 +92,7 @@ workers: 2`,
    ['msg: >-','Соединить строки пробелом и убрать последний перенос'],
    ['{{ folder.stat.pw_name }}','Через точки выбрать свойства объекта и имя владельца'],
    ['{{ folder.stat.mode }}','Подставить права доступа в восьмеричной записи'],
-   ['0755','Пример режима. После 0 идут владелец, группа и остальные'],
+   ['2755','2 включает setgid. Далее идут права владельца, группы и остальных'],
    ['7 и 5','У каталога 7 даёт все права, 5 — чтение и проход']
   ]
  },
@@ -118,8 +115,9 @@ workers: 2`,
    'status.txt':'ready'
   },
   prepare:'python3 -m http.server 18763 --bind 127.0.0.1 --directory examples/syntax/13',
+  serverLog:`Serving HTTP on 127.0.0.1 port 18763 (http://127.0.0.1:18763/) ...
+127.0.0.1 - - [31/Dec/2026 16:02:51] "GET /status.txt HTTP/1.1" 200 -`,
   run:'ansible-playbook examples/syntax/13/example.yml',
-  out:'"msg": "ready"',
   note:'Сервер Python отвечает с того же компьютера. Текст ready после удаления переноса проходит проверку. Если в status.txt будет busy, код останется 200, но после двух повторов проверка завершится ошибкой.',
   rows:[
    ['python3 -m http.server','Ключ -m запускает встроенный веб-сервер Python'],
@@ -156,7 +154,6 @@ workers: 2`,
         - ansible.builtin.debug: {var: level}`
   },
   run:'ansible-playbook examples/syntax/14/example.yml',
-  out:'"level": "warning"',
   note:'Для надёжности нужны две копии сервиса. При одной получаем warning и rescued=1. При двух проверка проходит, в отчёте будут normal и rescued=0.',
   rows:[
    ['hosts: localhost','Проверить условие локально, без подключения к серверам'],
@@ -193,7 +190,6 @@ workers: 2`,
     that: ansible_play_batch | length == 1`
   },
   run:'ansible-playbook -i .state/hosts.yml examples/syntax/15/example.yml',
-  out:'blue В партии 1',
   note:'Роль показывает размер партии без изменения серверов. Сначала пройдут задачи blue, затем green. При serial: 2 оба узла попадут в одну партию и проверка размера завершится ошибкой.',
   rows:[
    ['-i .state/hosts.yml','Взять список узлов работающего стенда'],

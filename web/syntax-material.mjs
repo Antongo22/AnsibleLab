@@ -48,8 +48,11 @@ function chapter(v,page){
   ...(v.prepare?['В другом терминале из той же папки запусти временный сервер. Оставь его работать до конца опыта, затем останови клавишами **Ctrl+C**.',block('bash',v.prepare)]:[]),
   'В окне, где ты выполнил '+inline('source')+', запусти пример. Сначала попробуй предсказать результат.',
   block('bash',v.run),
-  'Найди в выводе этот фрагмент.',
-  block('text',v.out),
+  'Полный вывод команд при первом запуске. Пути, порты и порядок ответов узлов могут отличаться.',
+  ...v.steps.filter(step=>step.output).flatMap(({command,output})=>[
+   command.startsWith('cat ')?'Содержимое '+inline(command.slice(4)):inline(command),
+   block('text',output)
+  ]),
   v.note
  ].join('\n\n')
 }
@@ -57,7 +60,7 @@ function chapter(v,page){
 const cases=[]
 for(const id of Object.keys(examples).sort()){
  const page=full.find(p=>p.id===id&&p.key===7)
- const v=page?.visual||syntaxFor(id)
+ const v=page?.visual||syntaxFor(id,[],read('lessons/01.md'))
  assert.equal(v.type,'syntax',id)
  const rows=v.groups.flatMap(group=>group.rows)
  assert.ok(v.title&&v.run&&v.out&&v.note&&rows.length>=4,id)
@@ -81,7 +84,7 @@ for(const id of Object.keys(examples).sort()){
    assert.ok(file===text,id+' / '+name)
   }
  }
- cases.push({id,run:v.commands,out:v.out,prepare:v.prepare})
+ cases.push({id,run:v.commands,out:v.out,prepare:v.prepare,steps:v.steps})
 }
 assert.equal(cases.length,31)
 if(mode==='--cases')console.log(JSON.stringify(cases))

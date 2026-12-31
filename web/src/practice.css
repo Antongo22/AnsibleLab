@@ -18,7 +18,8 @@
 .case-line.marked{background:#263e65;box-shadow:inset 4px 0 #ffc976;color:#fff}
 .case-line.marked::before{color:#ffdc9e}
 .case-result{margin-top:1em;font-size:clamp(15px,1.38cqw,24px);line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
-.case-reveal{font-size:.94em;padding:.57em .83em;background:var(--light);color:var(--blue);border:1px solid var(--border)}
+.case-reveal,.case-log{font-size:.94em;padding:.57em .83em;background:var(--light);color:var(--blue);border:1px solid var(--border)}
+.case-log{margin-right:.45em;background:var(--blue);color:white}
 .case-result pre{padding:.55em .85em;border-radius:10px;color:#93ebcb;background:#111c33;font:500 1em/1.35 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:.55em 0 .45em}
 .d-code.demo-files .d-caption{flex-wrap:wrap;gap:.45em}
 .demo-files select{min-width:0;flex:1;font:inherit;color:#fff;background:#1d2b45;border:1px solid #51637c;border-radius:6px;padding:3px 6px}

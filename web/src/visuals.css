@@ -34,7 +34,8 @@
 .v-right{border-top:1px solid #ffffff20}
 .d-code .v-right>b,.v-outcome{color:#93ebcb}
 .d-code.v-fix pre{padding:.35em 0 0}
-.v-outcome{gap:10px;background:#113940;line-height:1.42}
+.v-outcome{gap:10px;background:#113940;line-height:1.42;white-space:pre-line}
+#vLog{padding:.52em .7em;border:1px solid currentColor;color:inherit;margin-left:auto;font-size:.95em}
 .v-pane{background:var(--hover);border:1px solid var(--border);border-radius:16px;font-size:var(--v-size);color:var(--ink);overflow:hidden}
 .v-caption,.v-pair,.v-strip,.v-windows,.v-window>div{justify-content:space-between;gap:var(--v-gap)}
 .v-caption{background:var(--paper);font-size:.92em;color:var(--fg);font-weight:600;border-bottom:1px solid var(--border);padding:.6em 1.15em}

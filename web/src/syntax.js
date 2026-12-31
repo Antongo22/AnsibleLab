@@ -2,10 +2,11 @@ import {taskRows} from './task-syntax.js'
 import {baseSyntax} from './base-syntax.js'
 import {localSyntax} from './local-syntax.js'
 import {remoteSyntax} from './remote-syntax.js'
+import {syntaxOutputs} from './syntax-outputs.js'
 
 const home={
  title:'Урок в терминале',
- dir:'AnsibleLab',run:'./lab learn 1',out:'# 01. Первый плейбук и имя узла',
+ dir:'AnsibleLab',run:'./lab learn 1',
  rows:[
   ['./lab','Открыть программу lab из текущей папки'],
   ['learn 1','Прочитать урок 01 в терминале'],
@@ -21,7 +22,7 @@ export const examples={...baseSyntax,...localSyntax,...remoteSyntax,home}
 
 // Keep the initial lecture, task expressions and runnable examples distinct.
 // A student can switch to the example without mixing its values with the assignment.
-export function syntaxFor(id,summary=[]){
+export function syntaxFor(id,summary=[],lesson=''){
  const example=examples[id]
  const dir=example.dir||(/^\d+$/.test(id)?'AnsibleLab':'examples/intro')
  const setup=id==='home'?[]:['source .venv/bin/activate']
@@ -37,5 +38,17 @@ export function syntaxFor(id,summary=[]){
   })
   if(rows.length)groups.push({kind,label,rows})
  }
- return {...example,setup,commands:[...setup,example.run].join('\n'),groups,type:'syntax',id}
+ // ./lab learn prints the lesson up to the hint. Keep it tied to the same Markdown.
+ const results=id==='home'?[lesson.split('## Подсказка')[0].trimEnd()]:[syntaxOutputs[id]].flat()
+ const commands=[...setup,example.run].join('\n')
+ const steps=commands.split('\n').map(command=>({
+  command,output:command.startsWith('source ')||command.startsWith('cd ')?'':results.shift()
+ }))
+ if(results.length||steps.some(step=>step.output===undefined))throw Error('Missing output for '+id)
+ const out=steps.map(s=>s.output).filter(Boolean).join('\n')
+ const transcript=example.prepare?[
+  {command:example.prepare,output:example.serverLog,label:'Отдельный терминал · запрос появится после запуска плейбука'},
+  {...steps[0],label:'Основной терминал'},...steps.slice(1)
+ ]:steps
+ return {...example,setup,commands,steps,out,transcript,groups,type:'syntax',id}
 }

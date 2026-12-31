@@ -1,0 +1,37 @@
+.log-bar{background:#192842;color:#b9cce6;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 1em;font-size:clamp(13px,1.15cqw,20px)}
+.log-jump,.demo-files .log-jump{min-width:0;max-width:100%;width:12em;flex:none;color:#dfebff;font:inherit;background:#203451;border:1px solid #536988;border-radius:6px;padding:4px 6px}
+.log-expand{font:inherit;margin-left:auto;padding:.35em .65em;background:#2c4672;color:#deebff;white-space:nowrap;flex-shrink:0}
+#docs .log-expand:hover{color:white;background:#33568f}
+.log-scroll,.syntax-commands .run-log{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-color:#6484ae #192842;scrollbar-width:thin;max-height:46dvh}
+.log-scroll{color:#d9e8ff;background:#111c33}
+.log-scroll:focus-visible,.run-log:focus-visible{outline:2px solid #8bc2ff;outline-offset:-2px}
+.log-step+.log-step{border-top:1px solid #ffffff25}
+#docs .log-step pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;font:500 clamp(13px,1.28cqw,24px)/1.44 var(--mono);letter-spacing:-.02em;padding:.7em 1em}
+.log-command{color:#e0eaff;background:#172641}
+.log-command::before{content:'❯ ';color:#8bc2ff}
+.log-response,.run-log{color:#98e6ce}
+.log-title{color:#e1ebff}
+.log-divider{color:#637da7}
+.demo-output .log-divider,.run-log .log-divider{font-size:.77em;letter-spacing:-.24em}
+.log-change{color:#ffcb83}
+.log-failure{color:#ffa3a2}
+.log-label{font-size:15px;color:#a6bad7;padding:.7em 1em}
+#docs #outputDialog{width:min(96vw,1500px);max-width:96vw;max-height:92dvh;overflow:hidden}
+#outputDialog[open]{display:flex;flex-direction:column}
+#outputDialog .modalHead{gap:10px;padding:12px 20px}
+#outputDialog .d-compact{font-size:26px;flex:none}
+#outputDialog .log-scroll{max-height:none;min-height:0}
+#outputDialog .log-bar{font-size:clamp(14px,1.2vw,18px)}
+#outputDialog .log-jump{width:min(55vw,52em)}
+#docs #outputDialog .log-step pre{font-size:clamp(14px,1.18vw,21px)}
+.log-notice{margin:0;color:var(--ink);font-size:clamp(13px,1.12vw,18px);padding:.7em 1.25em}
+@media(min-width:950px){
+ .presenting .demo-output .log-scroll{max-height:32dvh}
+ .presenting #docPage:has(#docAnswer:not([hidden])) .demo-output .log-scroll{max-height:24dvh}
+}
+@media(max-width:600px){
+ #outputDialog .log-divider{font-size:.77em;letter-spacing:-.24em}
+ #outputDialog .log-jump{width:100%}
+ #outputDialog .modalHead{padding:10px 12px}
+ #outputDialog h2{font-size:15px}
+}

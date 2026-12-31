@@ -1,6 +1,7 @@
 import {setupSyntax} from './syntax-view.js'
 import {setupPractice} from './practice-view.js'
 import {demoSources} from './demo-sources.js'
+import {mountDemo} from './output-view.js'
 import {setupCompanion} from './companion.js'
 import {setupReading} from './reading-view.js'
 import './docs.css'
@@ -138,8 +139,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
     ${Object.keys(files).map(name=>`<option>${esc(name)}</option>`).join('')}</select>`:commandLabel
   return `<div class="d-code${files?' demo-files':''}"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
    ${label}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
-   ${demo?`<div class="demo-output"><pre>${v.commands.split('\n').map(line=>'<b>❯ </b>'+esc(line)).join('\n')}</pre>
-    <div class="d-out">Пример результата</div><pre>${esc(v.result)}</pre></div>`:`<pre>${formatCode(v.text)}</pre>`}
+   ${demo?'<div class="demo-output"></div>':`<pre>${formatCode(v.text)}</pre>`}
    ${files?'<pre class="demo-file" hidden></pre>':''}
    </div>`
  }
@@ -183,6 +183,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   return paced()?chapter().title+' · '+item.tab:item.tab+' · '+num(group.indexOf(item)+1)+' / '+num(group.length)
  }
  function render(){
+  $('outputDialog')?.close()
   const item=entry()
   root.classList.toggle('presenting',show)
   root.classList.toggle('paced',paced())
@@ -210,6 +211,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
   visuals.attach(item.visual,lesson=>exit(true,lesson))
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
+  if(item.visual.type==='demo')mountDemo($('docPage').querySelector('.demo-output'),item.visual.steps,item.title)
   const picker=$('demoPick')
   if(picker)picker.onchange=()=>{
    const file=$('docPage').querySelector('.demo-file')
@@ -289,6 +291,7 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  }
  function hide(){
   if(root.hidden)return
+  $('outputDialog')?.close()
   syntax.close()
   practice.close()
   companion.close()
@@ -400,6 +403,14 @@ export function setupDocs({icon,esc,md,openLesson,current,progress,results,loadS
  }
  document.addEventListener('keydown',e=>{
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if($('outputDialog')?.open){
+   if(e.key==='Escape'){
+    e.preventDefault()
+    $('outputDialog').close()
+   }
+   return
+  }
+  if(e.target.matches?.('.log-scroll,.run-log')&&['ArrowUp','ArrowDown','Home','End','PageUp','PageDown',' '].includes(e.key))return
   if(reading.key(e)||syntax.key(e)||companion.key(e)||(!$('docDictionary').open&&practice.key(e)))return
   if(e.target.id==='vEdit'||e.target.tagName==='SELECT'){
    if(e.key==='Escape')focus('docPage')

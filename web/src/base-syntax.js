@@ -9,7 +9,6 @@ export const baseSyntax={
       ansible.builtin.debug:
         msg: "Узел {{ inventory_hostname }}"`},
   run:'ansible-playbook hello.yml --limit blue',
-  out:'Узел blue',
   note:'Здесь blue и green — два имени одного компьютера. Ограничение --limit blue даёт сообщение «Узел blue». При --limit green появилось бы «Узел green». Ни одна машина при этом не меняется.',
   rows:[
    ['ansible-playbook','Программа для выполнения плейбука'],
@@ -30,7 +29,6 @@ export const baseSyntax={
   title:'Версия и путь установки Ansible',
   dir:'AnsibleLab',
   run:'python -m pip show ansible-core',
-  out:'Name: ansible-core',
   note:'Команда source выбирает окружение тренажёра. Имя пакета видно после Name. В полном отчёте Version указывает его версию, а Location показывает папку установки в .venv.',
   rows:[
    ['.venv','Папка с отдельным окружением Python для проекта'],
@@ -48,7 +46,6 @@ export const baseSyntax={
  project:{
   title:'Где лежат плейбуки',
   run:'pwd\nls -1 hello.yml screen.yml',
-  out:'hello.yml\nscreen.yml',
   note:'Команда pwd показывает текущую папку. В нашем примере это examples/intro. Команда ls выводит только имена двух выбранных файлов. Само содержимое плейбуков при этом не выполняется.',
   rows:[
    ['pwd','Узнать полный путь к текущей папке терминала'],
@@ -72,7 +69,6 @@ export const baseSyntax={
       ansible.builtin.debug:
         msg: "Версия {{ release }}"`},
   run:'ansible-playbook screen.yml -e release=v2',
-  out:'Версия v2',
   note:'Значение v1 задано в YAML. Параметр -e release=v2 заменяет его на время запуска. С ним в сообщении будет «Версия v2», без него — «Версия v1».',
   rows:[
    ['- hosts: localhost','Первый сценарий выполняется на текущем компьютере'],
@@ -98,7 +94,6 @@ forks = 5
 timeout = 10
 collections_path = ./collections`},
   run:'ANSIBLE_FORKS=2 ansible-config dump --only-changed',
-  out:'DEFAULT_FORKS(env: ANSIBLE_FORKS) = 2',
   note:'Значение перед командой действует один запуск. При ANSIBLE_FORKS=2 в отчёте появится число 2, а в ansible.cfg сохранится forks = 5. Без этой переменной снова действует 5.',
   rows:[
    ['[defaults]','Квадратные скобки отмечают раздел общих настроек'],
@@ -126,7 +121,6 @@ collections_path = ./collections`},
         blue: {}
         green: {}`},
   run:'ansible-inventory -i inventory.yml --graph web',
-  out:'@web:',
   note:'В inventory.yml внутри web перечислены blue и green. В выводе @web означает группу. Если смотреть дерево от all, сначала появится @all, а @web окажется внутри неё.',
   rows:[
    ['ansible-inventory','Прочитать список целей без запуска задач'],
@@ -149,7 +143,6 @@ collections_path = ./collections`},
  adhoc:{
   title:'Свой ответ вместо pong',
   run:"ansible blue -m ansible.builtin.ping -a 'data=ready'",
-  out:'ready',
   note:'Здесь ping выполняется локально. Параметр data=ready задаёт текст ответа ready. Без параметров после имени модуля Ansible вернул бы обычный ответ pong.',
   rows:[
    ['ansible','Выполнить одно действие без плейбука'],
@@ -176,8 +169,7 @@ collections_path = ./collections`},
         content: "{{ release }}\\n"
         mode: "0600"`},
   run:'ansible-playbook label.yml --check --diff -e release=v2',
-  out:'TASK [Записать учебную версию]',
-  note:'При --check Ansible оставляет файл на диске без изменений. Если в нём была v1, а запрошена v2, в плане появятся строки -v1 и +v2. После этого в файле всё ещё будет v1.',
+  note:'В начале опыта файла нет. В плане видна только новая строка +v2. Если в файле уже записана v1, появятся две строки, -v1 и +v2. С флагом --check файл на диске останется прежним.',
   rows:[
    ['--check','Попросить прогноз без записи файла'],
    ['--diff','Показать различия. Сам флаг запись не запрещает'],
@@ -199,7 +191,6 @@ collections_path = ./collections`},
   - name: community.general
     version: "14.1.0"`},
   run:'ansible-doc -s ansible.builtin.copy',
-  out:'dest:',
   note:'Файл requirements.yml перечисляет дополнительные коллекции. Встроенный модуль copy доступен сразу. В его справке dest задаёт путь назначения, а у модуля file такой параметр называется path.',
   rows:[
    ['collections:','Начало списка дополнительных наборов модулей'],
@@ -219,7 +210,6 @@ collections_path = ./collections`},
  keys:{
   title:'Какие ключи знает клиент SSH',
   run:"ssh -Q key | grep '^ssh-ed25519$'",
-  out:'ssh-ed25519',
   note:'Клиент SSH перечисляет известные ему типы ключей. Из этого списка grep оставляет только строку ssh-ed25519. Никакие личные ключи или подключения к серверу здесь не нужны.',
   rows:[
    ['ssh','Программа для подключения к серверу'],
@@ -238,7 +228,6 @@ collections_path = ./collections`},
  ssh:{
   title:'Какой порт выберет SSH',
   run:"ssh -G -T -F /dev/null -p 2222 127.0.0.1 | grep '^port '",
-  out:'port 2222',
   note:'Параметр -G просит SSH показать настройки без подключения. Параметр -p 2222 даёт строку port 2222. Без него при пустом файле настроек клиент выбрал бы port 22.',
   rows:[
    ['ssh -G','Показать параметры будущего входа без подключения'],
@@ -263,7 +252,6 @@ collections_path = ./collections`},
     - ansible.builtin.debug:
         msg: "{{ inventory_hostname }} → {{ weight }}"`},
   run:`ansible-playbook override.yml -e '{"weight":50}'`,
-  out:'green → 50',
   note:'Вес 50 из команды действует на обоих участников web. Без -e со словарём оба узла получили бы 40 из раздела vars. Переменная сценария в этом примере важнее настройки группы.',
   rows:[
    ['hosts: web','Применить один сценарий к двум участникам группы'],
@@ -283,14 +271,13 @@ collections_path = ./collections`},
  vault:{
   title:'Справка по шифрованию строки',
   run:'ansible-vault encrypt_string --help',
-  out:'--prompt',
   note:'Параметр --help показывает справку. Слово encrypt_string выбирает шифрование одной строки, а create — создание целого файла. При просмотре справки пароль не требуется.',
   rows:[
    ['ansible-vault','Утилита для шифрования данных Ansible'],
    ['encrypt_string','Работать с отдельным значением переменной'],
    ['--help','Показать справку без выполнения операции'],
    ['--prompt','Запросить значение отдельно после запуска команды'],
-   ['--name demo_token','Дать зашифрованному полю имя demo_token'],
+   ['Variable name','После запроса введи имя переменной demo_token'],
    ['!vault','Метка зашифрованного значения в YAML'],
    ['|','В YAML начинает блок текста с переносами строк'],
    ['create','Создать целый зашифрованный файл'],
@@ -316,7 +303,6 @@ collections_path = ./collections`},
       ansible.builtin.debug:
         msg: "Переменная доступна"`},
   run:`ansible blue -m assert -e token=ok -a 'that=token|length>0'`,
-  out:'All assertions passed',
   note:'Длина вымышленного слова ok равна двум. Проверка > 0 проходит, а > 2 дала бы ошибку. В команде показан учебный текст. Настоящие секреты в аргументах команд могут попасть в историю.',
   rows:[
    ['ansible blue','Выполнить один запрос для локальной цели blue'],
@@ -344,7 +330,6 @@ collections_path = ./collections`},
   roles:
     - banner`},
   run:'ansible-playbook -i inventories/demo site.yml --list-hosts',
-  out:'demo-node',
   note:'Параметр --list-hosts перечисляет цели без запуска проверок и роли. Для inventories/demo в списке будет demo-node. Для inventories/dev Ansible выбрал бы dev-node.',
   rows:[
    ['-i inventories/demo','Взять список узлов в папке демонстрационной среды'],

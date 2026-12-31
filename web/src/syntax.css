@@ -49,8 +49,8 @@
 .syntax-pair .d-caption{font-size:clamp(13px,1.25cqw,21px);padding:6px 1em;overflow-wrap:anywhere}
 .syntax-pair .d-code pre{font-size:clamp(13px,1.33cqw,25px);padding:1em;line-height:1.47}
 .syntax-commands:only-child{grid-column:1/-1}
-.syntax-commands .d-out{font-size:clamp(12px,1.23cqw,20px);padding:1em 1em 0}
-.syntax-commands .d-out+pre{padding-top:.5em}
+.syntax-commands .log-bar{border-top:1px solid #ffffff20}
+.syntax-commands .run-log{max-height:34dvh}
 
 @media(min-width:950px){
  #syntaxDialog[open]{display:flex;flex-direction:column;height:min(92dvh,840px)}
@@ -71,8 +71,9 @@
  .presenting .syntax-pair .syntax-table :is(td,th){padding:.45em .75em}
  .presenting .syntax-table th{height:clamp(36px,4.7dvh,68px)}
  .presenting .syntax-table th:first-child{width:36%}
- .presenting .syntax-commands .d-out{padding-top:.58em}
- .presenting .syntax-commands .d-out+pre{padding-top:.4em}
+ .presenting #docPage:has(#docAnswer:not([hidden])){--log-height:19dvh}
+ .presenting .syntax-commands .run-log{max-height:var(--log-height,23dvh)}
+ .presenting .syntax-commands.with-server .run-log{max-height:14dvh}
  .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table :is(td,th){padding:.23em .55em}
  .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table table{line-height:1.23;font-size:clamp(15px,min(1.3cqw,2.1dvh),24px)}
  .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table th{height:30px}

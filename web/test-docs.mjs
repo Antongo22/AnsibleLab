@@ -1,5 +1,6 @@
 import {full,lessonPlan,chapters,address} from './src/deck.js'
 import {terms} from './src/terms.js'
+import {practiceLogs} from './src/practice-logs.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {JSDOM} from 'jsdom'
@@ -83,7 +84,11 @@ function checkSyntax(v){
  assert.ok($('syntaxTable').closest('[hidden]')&&!$('syntaxCode').hidden)
  assert.equal(text('slideTitle'),v.title)
  const commands=all('#docPage .syntax-commands pre').map(pre=>pre.textContent)
- assert.deepEqual(commands,[v.prepare,v.commands,v.out].filter(Boolean))
+ const lastStep=v.steps.at(-1)
+ const result=lastStep.command.startsWith('cat ')?lastStep.output:v.out
+ assert.deepEqual(commands,[v.prepare,v.commands,result].filter(Boolean))
+ if(v.id==='06')assert.equal(result,'curl\ngit\ncount=2')
+ checkLog(d.querySelector('#docPage .syntax-commands .log-expand'),v.transcript)
  for(const [i,src] of Object.values(v.files||{}).entries()){
   if(i)press('ArrowDown')
   assert.equal(d.querySelector('#docPage .syntax-source pre').textContent,src)
@@ -106,6 +111,8 @@ function checkPractice(parent,cases){
   else button.click()
   assert.equal(button.getAttribute('aria-pressed'),'true')
   assert.equal(reveal.getAttribute('aria-expanded'),'false')
+  const log=parent.querySelector('.case-log')
+  assert.ok(log.hidden)
   assert.ok(result.hidden&&!result.textContent.trim())
   const code=Array.from(parent.querySelectorAll('.case-line'),el=>el.textContent).join('\n')
   const marks=Array.from(parent.querySelectorAll('.case-line.marked'),el=>+el.dataset.number)
@@ -122,12 +129,30 @@ function checkPractice(parent,cases){
    assert.equal(parent.querySelector('.case-command').textContent,variant.command||'')
    assert.equal(result.querySelector('pre').textContent,variant.out)
    assert.equal(result.querySelector('div').textContent,variant.why)
+   const steps=practiceLogs(route().split('/')[1],index)
+   assert.equal(!log.hidden,!!steps)
+   if(steps)checkLog(log,steps)
+   if(route()==='#show/04/9')assert.match(variant.out,/^NAME=api\n/)
   }
   states.add(code+result.textContent)
  }
  assert.equal(states.size,3,route())
  reveal.click()
  assert.ok(result.hidden)
+}
+
+function checkLog(button,steps){
+ button.click()
+ const dialog=$('outputDialog')
+ assert.ok(dialog.open,route())
+ assert.deepEqual(all('#outputDialog .log-step').map(part=>({
+  command:part.querySelector('.log-command').textContent,
+  output:part.querySelector('.log-response')?.textContent||''
+ })),steps.map(({command,output})=>({command,output})),route())
+ press('Escape')
+ assert.ok(!dialog.open&&shown())
+ // The JSDOM dialog stub does not dispatch the native close event.
+ dialog.remove()
 }
 
 function checkFiles(){
@@ -332,6 +357,11 @@ try{
   if(key==='7')checkSyntax(full[i-1].visual)
   else assert.ok(!$('docSyntaxQuick').hidden)
   if(key==='9')checkPractice($('docPage'),full[i-1].visual.cases)
+  if(full[i-1].visual.type==='demo'){
+   const {steps}=full[i-1].visual
+   assert.deepEqual(all('#docPage .log-response').map(el=>el.textContent),steps.map(s=>s.output).filter(Boolean))
+   checkLog(d.querySelector('#docPage .demo-output .log-expand'),steps)
+  }
   checkFiles()
   checkWidget()
   assert.equal(route(),hash)

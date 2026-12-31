@@ -6,6 +6,8 @@ import {introLines,introSnippets} from './syntax-intro.js'
 import {taskSnippets} from './syntax-task-fragments.js'
 import {examplePages} from './syntax-example.js'
 import {exampleNotes,taskNotes} from './syntax-notes.js'
+import {openOutput,writeOutput} from './output-view.js'
+import firstLesson from '../../lessons/01.md'
 
 export function setupSyntax({root,full,icon,esc,formatCode}){
  const dialog=document.createElement('dialog')
@@ -54,10 +56,14 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
    </div>`)
   const terminal=(title,code)=>`<div class="d-caption">${icon(SquareTerminal,16)} ${esc(title)}
     ${copyButton('Скопировать команду')}</div><pre>${esc(code)}</pre>`
-  const commands=`<div class="d-code syntax-commands">
+  const last=example.steps.at(-1)
+  const filename=last.command.startsWith('cat ')?last.command.split('/').at(-1):''
+  const commands=`<div class="d-code syntax-commands${example.prepare?' with-server':''}">
    ${example.prepare?terminal('В другом терминале · до Ctrl+C',example.prepare):''}
    ${terminal('Из папки AnsibleLab'+(example.setup.includes('./lab up')?' · нужен Docker':''),example.commands)}
-   <div class="d-out">Фрагмент вывода</div><pre>${esc(example.out)}</pre></div>`
+   <div class="log-bar"><span>${filename?'Файл '+esc(filename):'Строк в выводе · '+example.out.split('\n').length}</span>
+    <button class="log-expand">Полный вывод</button></div>
+   <pre class="run-log" tabindex="0" aria-label="Результат запуска"></pre></div>`
   const source=`<div class="d-code syntax-source">
     <div class="d-caption">${icon(FileText,16)}
      ${files.length>1?`<select aria-label="Файл примера">${files.map(([name])=>`<option>${esc(name)}</option>`).join('')}</select>`:esc(files[0]?.[0]||'')}
@@ -80,6 +86,8 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
   const blocks=Array.from(pair.querySelectorAll('.syntax-block'))
   const table=pair.querySelector('.syntax-table')
   const run=visual.querySelector('.syntax-run')
+  writeOutput(run.querySelector('.run-log'),filename?last.output:example.out)
+  run.querySelector('.log-expand').onclick=()=>openOutput(example.transcript,example.title)
   const picker=run.querySelector('select')
   function file(){
    run.querySelector('.syntax-source pre').innerHTML=formatCode(files[picker?.selectedIndex||0][1])
@@ -205,7 +213,7 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
   const page=full.find(p=>p.id===item.id&&p.key===7)||{
    title:'Команды тренажёра',lead:'Вызов ./lab learn 1 показывает текст первого урока. Число после действия выбирает номер задания.',
    notes:'Проверка выполняет плейбук с собственными входными данными и повторяет запуск. Обычный запуск позволяет сначала увидеть результат своих изменений.',
-   visual:syntaxFor('home')
+   visual:syntaxFor('home',[],firstLesson)
   }
   dialog.innerHTML=`<div class="modalHead"><h2 id="syntaxHeading">Разбор синтаксиса · ${esc(title)}</h2>
    <button class="d-compact" aria-label="Закрыть разбор синтаксиса">${icon(X)}</button></div>

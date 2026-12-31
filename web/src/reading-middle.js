@@ -85,7 +85,8 @@ debug_mode=false
     printf "debug=on\\n"
   fi
 } > "$lab_dir/service.conf"
-chmod 0644 "$lab_dir/service.conf"`,
+chmod 0644 "$lab_dir/service.conf"
+cat "$lab_dir/service.conf"`,
   compare:'mktemp -d создаёт временную папку. Все команды внутри фигурных скобок пишут в один файл. При повторе в той же папке > заново открывает файл с очисткой, а template пропускает запись при совпадении.',
   runs:[
    ['Первый запуск','В service.conf три строки. Сначала version=v1, затем server=blue:8080 и server=green:8080. Права 0644.'],
@@ -243,7 +244,8 @@ then
   printf "%s\\n" "$release" > "$src" || exit 1
   chmod 0644 "$src" && pending=true
 fi
-if [[ $pending == true ]]; then activate; fi`,
+if [[ $pending == true ]]; then activate; fi
+cat "$src" "$dst"`,
   compare:'Флаг pending играет роль уведомления. Для повтора в той же папке начни со строки release. Здесь Bash сравнивает только текст. У Ansible изменение прав desired.txt тоже вызовет обработчик.',
   runs:[
    ['Пустая папка','Оба файла получат v1. В журнале есть RUNNING HANDLER, итог changed=2.'],
@@ -307,7 +309,8 @@ banner() {
 }
 
 banner "$host" > "$out"
-chmod 0644 "$out"`,
+chmod 0644 "$out"
+cat "$out"`,
   compare:'Функцию можно вызывать с разными именами. Роль также объединяет задачи для повторного использования и дополнительно задаёт, где искать шаблоны и значения по умолчанию. Имя цели Ansible уже знает.',
   runs:[
    ['Первый запуск','В banner.txt появится DevOps @ localhost и перевод строки. Права 0644.'],
@@ -371,6 +374,7 @@ machine=$(hostname) || exit 1
 out=/home/student/node.txt
 printf "%s=%s\\n" "$node" "$machine" > "$out"
 chmod 0644 "$out"
+cat "$out"
 REMOTE
 done`,
   compare:'В локальном Bash для ssh нужны псевдонимы с портами и ключом стенда. В контейнере sh -s читает команды до REMOTE, $1 получает имя узла. Кавычки у метки оставляют подстановки удалённой оболочке.',
@@ -436,6 +440,8 @@ for node in blue green; do
 out=/home/student/region.env
 printf "REGION=%s\\nWEIGHT=%s\\n" "$1" "$2" > "$out"
 chmod 0644 "$out"
+hostname
+cat "$out"
 END
 done`,
   compare:'Локальный Bash выбирает вес. Для ssh нужны адреса, порты и ключ стенда. На узле sh -s получает регион в $1 и вес в $2. Для нового исключения в Bash понадобится условие. Ansible подхватит файл с именем узла.',

@@ -194,19 +194,19 @@ export const foundationDemos={
  },
  install:{
   lead:'Сравни, что произойдёт при запуске, повторе и остановке. В каком случае тренажёр продолжит отвечать браузеру?',
-  notes:'Все варианты относятся к одной папке AnsibleLab. Адрес 127.0.0.1 ведёт на этот компьютер. Число 8765 после двоеточия — порт, на котором тренажёр принимает запросы браузера.',
+  notes:'Зависимости уже установлены. Адрес 127.0.0.1 ведёт на этот компьютер. Число 8765 — порт тренажёра. Если открыто два окна, сравнивай результат последней команды во втором окне.',
   cases:[
    {label:'Запуск',name:'Программа ещё не запущена',
     code:'./lab web',mark:[1],
-    out:'AnsibleLab  http://127.0.0.1:8765/',
+    out:'AnsibleLab  http://127.0.0.1:8765/   •   Ctrl+C или ./lab stop для остановки',
     why:'Файл lab запускает веб-сервер. Он остаётся работать после появления адреса.'},
    {label:'Второй запуск',name:'Тот же проект уже работает',
     code:'# Первое окно\n./lab web\n\n# Второе окно\n./lab web',mark:[5],
-    out:'AnsibleLab уже запущен на\nhttp://127.0.0.1:8765/',
+    out:'AnsibleLab уже запущен на http://127.0.0.1:8765/\nДля остановки выполни ./lab stop',
     why:'Второй вызов обнаружил запущенный тренажёр и сообщил адрес первой копии.'},
    {label:'Остановка',name:'Сервер работает в первом окне',
     code:'# Первое окно\n./lab web\n\n# Второе окно\n./lab stop',mark:[5],
-    out:'AnsibleLab остановлен.\nПорт 8765 освобождён.',
+    out:'AnsibleLab остановлен. Порт 8765 освобождён.',
     why:'Команда stop завершила сервер. Вкладка может остаться на экране без связи с ним.'}
   ]
  },
@@ -216,7 +216,7 @@ export const foundationDemos={
   cases:[
    {label:'В корне',name:'Папка AnsibleLab',
     code:'AnsibleLab/\n├── lab\n└── examples/\n    └── intro/\n        └── screen.yml\n\nls screen.yml',mark:[5,7],
-    out:'screen.yml: No such file or directory',
+    out:'ls: screen.yml: No such file or directory',
     why:'Короткое имя ищется в AnsibleLab. Файл screen.yml лежит на два уровня глубже.'},
    {label:'В примерах',name:'Та же папка проекта и переход через cd',
     code:'AnsibleLab/\n├── lab\n└── examples/\n    └── intro/\n        └── screen.yml\n\ncd examples/intro\nls screen.yml',mark:[7,8],
@@ -238,7 +238,7 @@ export const foundationDemos={
     why:'msg вложен в debug. Для подстановки Ansible берёт исходное значение release из vars.'},
    {label:'Сдвиг msg',name:'screen.yml · на два пробела влево',
     code:screen.replace('        msg:', '      msg:'),command:'ansible-playbook screen.yml',mark:[7,8],
-    out:'conflicting action statements:\nansible.builtin.debug, msg',
+    out:'[ERROR]: conflicting action statements: ansible.builtin.debug, msg',
     why:'Конфликт действий. На уровне debug ключ msg выглядит как второе действие одной задачи.'},
    {label:'С параметром',name:'screen.yml и команда запуска',
     code:screen,command:'ansible-playbook screen.yml -e release=v2',mark:[4,8],
@@ -252,15 +252,15 @@ export const foundationDemos={
   cases:[
    {label:'Без настроек',name:'work/04/ansible.cfg',
     code:'# Настройки Ansible для урока 04. Это файл INI.',command:'./lab config 4',mark:[1],
-    out:'forks = 5    always = False\nchanged=1',
+    out:'work/04/ansible.cfg\nforks = 5    always = False\nchanged=1   •   прогноз без записи',
     why:'Строку с # Ansible пропускает. По умолчанию разрешено до пяти рабочих процессов, а разница между строками скрыта.'},
    {label:'Свой лимит',name:'work/04/ansible.cfg',
     code:'[defaults]\nforks = 3\n\n[diff]\nalways = False',command:'./lab config 4',mark:[1,2],
-    out:'forks = 3    always = False\nchanged=1',
+    out:'work/04/ansible.cfg\nforks = 3    always = False\nchanged=1   •   прогноз без записи',
     why:'В разделе [defaults] лимит forks стал равен трём. Для одного узла хватает одного процесса. В разделе [diff] показ разницы пока выключен.'},
    {label:'Показать разницу',name:'work/04/ansible.cfg',
     code:'[defaults]\nforks = 3\n\n[diff]\nalways = True',command:'./lab config 4',mark:[4,5],
-    out:'forks = 3    always = True\n-LOG=info\n+LOG=debug\nchanged=1',
+    out:'work/04/ansible.cfg\nforks = 3    always = True\n-LOG=info\n+LOG=debug\nchanged=1   •   прогноз без записи',
     why:'В разделе [diff] значение True включает показ разницы. Минус отмечает старую строку, плюс — предложенную замену.'}
   ]
  },
@@ -284,19 +284,19 @@ export const foundationDemos={
  },
  adhoc:{
   lead:'Предскажи число ответов и имя системы. Сравни запрос для одной цели, для группы и для настоящего узла Linux.',
-  notes:'Параметр -m выбирает модуль command, а -a передаёт ему команду uname -s. Она сообщает имя ядра системы. В примере контроллер работает на macOS, а контейнеры — на Linux.',
+  notes:'Параметр -m выбирает модуль command, а -a передаёт команду uname -s. Она сообщает имя ядра. CHANGED ставится по умолчанию даже для этой команды чтения. Код rc=0 означает успех.',
   cases:[
    {label:'Одна цель',name:'examples/intro · локально на Mac',
     code:'web:\n  vars:\n    ansible_connection: local\n  hosts:\n    blue: {}\n    green: {}\n\n'+localCommand,mark:[3,8],
-    out:'blue → Darwin',
+    out:'blue | CHANGED | rc=0 >>\nDarwin',
     why:'Узел blue использует local, поэтому команда возвращает имя ядра на Mac.'},
    {label:'Вся группа',name:'examples/intro · обе цели на Mac',
     code:'web:\n  vars:\n    ansible_connection: local\n  hosts:\n    blue: {}\n    green: {}\n\n'+localCommand.replace('blue','web'),mark:[3,8],
-    out:'blue → Darwin\ngreen → Darwin',
+    out:'blue | CHANGED | rc=0 >>\nDarwin\ngreen | CHANGED | rc=0 >>\nDarwin',
     why:'Команда выполняется дважды на том же ноутбуке, по одному разу для каждого имени.'},
    {label:'Стенд SSH',name:'Учебный контейнер blue · через SSH',
     code:"# Готовый стенд AnsibleLab\n./lab ansible blue -m command -a 'uname -s'",mark:[2],
-    out:'blue → Linux',
+    out:'blue | CHANGED | rc=0 >>\nLinux',
     why:'В списке машин стенда blue обозначает отдельный контейнер с Linux.'}
   ]
  },
@@ -306,15 +306,15 @@ export const foundationDemos={
   cases:[
    {label:'План',name:'До запуска в label.txt записана v1',
     code:versionPlan+'\ncat label.txt',mark:[1],
-    out:'-v1\n+v2\nv1',
-    why:'Параметр --check запретил запись. Последняя строка показывает прежнее содержимое.'},
+    out:'Разница\n-v1\n+v2\ncat label.txt → v1',
+    why:'Параметр --check запретил запись. Команда cat показывает прежнее содержимое.'},
    {label:'Запись',name:'До запуска в label.txt записана v1',
     code:versionPlan.replace(' --check','')+'\ncat label.txt',mark:[1],
-    out:'-v1\n+v2\nv2',
+    out:'Разница\n-v1\n+v2\ncat label.txt → v2',
     why:'Без --check модуль copy применил изменение. Строка из cat теперь совпадает с новой.'},
    {label:'Повтор',name:'До запуска в label.txt записана v2',
     code:versionPlan.replace(' --check','')+'\ncat label.txt',mark:[1,2],
-    out:'changed=0\nv2',
+    out:'changed=0\ncat label.txt → v2',
     why:'Новая версия уже в файле. Различий нет, поэтому строки с минусом и плюсом исчезли.'}
   ]
  },
@@ -324,15 +324,15 @@ export const foundationDemos={
   cases:[
    {label:'Встроенный',name:'Установлен только ansible-core',
     code:'ansible-doc -s ansible.builtin.copy',mark:[1],
-    out:'ansible.builtin.copy:\n  dest:',
+    out:'Встроенный модуль найден\nПуть назначения задаёт dest',
     why:'Модуль copy входит в ядро. Параметр dest задаёт путь для записи файла.'},
    {label:'До установки',name:'requirements.yml и запрос справки',
     code:'collections:\n  - name: community.general\n    version: "14.1.0"\n\nansible-doc -s community.general.ini_file',mark:[2,5],
-    out:'community.general.ini_file\nМодуль не найден',
+    out:'[WARNING]: community.general.ini_file was not found',
     why:'В файле есть имя коллекции, но в этом примере её ещё нет в папке установки.'},
    {label:'После',name:'Коллекция установлена в ./collections',
     code:'[defaults]\ncollections_path = ./collections\n\nansible-doc -s community.general.ini_file',mark:[2,4],
-    out:'community.general.ini_file:\n  option:\n  section:',
+    out:'Модуль ini_file найден\nРаздел задаёт section\nИмя параметра задаёт option',
     why:'Теперь справка доступна. section выбирает раздел INI, а option — настройку в нём.'}
   ]
  },
@@ -400,11 +400,11 @@ export const foundationDemos={
     why:'В обычном текстовом файле видны и имя переменной, и её значение.'},
    {label:'Шифрование',name:'Защищаем существующий учебный файл',
     code:'# encrypt шифрует файл с заданным паролем\nansible-vault encrypt secrets.yml\nhead -n 1 secrets.yml',mark:[2,3],
-    out:'$ANSIBLE_VAULT;1.1;AES256',
+    out:'New Vault password:\nConfirm New Vault password:\nEncryption successful\n$ANSIBLE_VAULT;1.1;AES256',
     why:'Теперь на диске хранится зашифрованный файл. Его первая строка — заголовок Vault.'},
    {label:'Смена пароля',name:'Файл уже зашифрован',
     code:'# rekey меняет пароль файла\nansible-vault rekey secrets.yml\nhead -n 1 secrets.yml',mark:[2,3],
-    out:'$ANSIBLE_VAULT;1.1;AES256',
+    out:'Vault password:\nNew Vault password:\nConfirm New Vault password:\nRekey successful\n$ANSIBLE_VAULT;1.1;AES256',
     why:'В этом примере формат остался прежним. Для расшифровки потребуется новый пароль.'}
   ]
  },

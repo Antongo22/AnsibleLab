@@ -290,14 +290,14 @@ new="$lab_dir/new.env"
 app_port=8080
 printf '%s\n' NAME=tasks PORT=3000 LOG=info >"$file"
 sed "s/^PORT=.*/PORT=$app_port/" "$file" > "$new"
-if diff -u "$file" "$new"; then
+if diff -u -L service.env -L new.env "$file" "$new"; then
   printf '%s\n' 'Без изменений'
 else
   [[ $? == 1 ]] || exit 1
   mv "$new" "$file"
 fi
 cat "$file"`,
-  compare:'У diff код 0 означает совпадение, 1 — отличия, больше 1 — ошибку. Ветка else читает код через $? и заменяет файл командой mv только при отличиях. Этот sed годится для примера с единственной строкой PORT.',
+  compare:'Ключи -L задают подписи файлов в выводе diff. Код 0 означает совпадение, 1 — отличия, больше 1 — ошибку. Ветка else проверяет код через $? и вызывает mv только при отличиях.',
   runs:[
    ['Опыт с настройками','При always = True увидим -LOG=info и +LOG=debug. Это прогноз в отдельной папке. В service.env останется LOG=info.'],
    ['Первый запуск','В service.env вместо PORT=3000 появится PORT=8080. Другие строки сохранятся, changed=1.'],

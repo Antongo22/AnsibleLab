@@ -4,7 +4,8 @@ import {localReading} from './reading-local.js'
 import {middleReading} from './reading-middle.js'
 import {deployReading} from './reading-deploy.js'
 import {readLines,recall} from './reading.js'
-import {reviews} from './reading-review.js'
+import {reviews,bashLogs} from './reading-review.js'
+import {openOutput} from './output-view.js'
 import './reading.css'
 
 const units={...localReading,...middleReading,...deployReading}
@@ -30,8 +31,8 @@ export function setupReading({root,icon,esc,formatCode,loadSolution}){
  const find=selector=>dialog.querySelector(selector)
  const lesson=find('#lrLesson'),body=find('.lr-body'),foot=find('.lr-foot'),tabs=find('.lr-tabs')
  const prev=find('#lrPrev'),next=find('#lrNext'),code=find('#lrCode'),script=find('#lrScript'),results=find('#lrResults')
- const terminal=(title,script)=>`<div class="lr-terminal">
-   <div>${icon(SquareTerminal,18)}${esc(title)}</div><pre>${esc(script)}</pre></div>`
+ const terminal=(title,script,showLog=false)=>`<div class="lr-terminal">
+   <div>${icon(SquareTerminal,18)}${esc(title)}${showLog?'<button id="lrLog" class="log-expand">Полный вывод</button>':''}</div><pre>${esc(script)}</pre></div>`
  let steps=[],index=0,mode=code
  function close(){
   if(!dialog.open)return
@@ -153,12 +154,13 @@ export function setupReading({root,icon,esc,formatCode,loadSolution}){
   mode=script
   const {bash,compare}=units[lesson.value]
   body.innerHTML=`<div class="lr-layout lr-outcome lr-script">
-    <section>${terminal('Пример на Bash',bash)}<p class="lr-why">${esc(compare)}</p></section>
+    <section>${terminal('Пример на Bash',bash,true)}<p class="lr-why">${esc(compare)}</p></section>
     <section><h2>Как это записать в Ansible</h2>
      <table><thead><tr><th>Bash</th><th>Ansible</th></tr></thead>
       <tbody>${reviews[lesson.value].pairs.map(([sh,yml])=>`<tr><td>${esc(sh)}</td><td>${esc(yml)}</td></tr>`).join('')}</tbody></table>
     </section>
    </div>`
+  find('#lrLog').onclick=()=>openOutput(bashLogs(lesson.value,bash),'Bash · урок '+lesson.value)
   body.scrollTop=0
   updateBar()
  }

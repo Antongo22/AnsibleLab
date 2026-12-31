@@ -1,8 +1,16 @@
 import {slide,table,flow} from './slide.js'
+import {introOutputs} from './intro-outputs.js'
 
 const scene=(id,...frames)=>({type:'scene',id,frames})
 const walk=(name,text,...steps)=>({type:'walk',name,text,steps})
-const fix=(name,before,after,result)=>({type:'fix',name,before,after,result})
+const fix=(name,before,after,result,logs)=>({type:'fix',name,before,after,result,logs})
+// Generated from the fictional demo_token below with a throwaway password.
+const encryptedDemo=`$ANSIBLE_VAULT;1.1;AES256
+37663162393934383332373936376139656363616630663630333462356330623136613864363532
+3434356164323564643664326362326363323237323361300a666139366664623934376165663561
+36373664336138653030373465643864313334663838616261303262623966373763356565376162
+3938393031356233350a623565323035323730316261656438636535356463306536376431343039
+34336337393930303463656332396430636161666634646662623463393664316236`
 
 // The same worked examples appear in the classroom presentation and the reference.
 export const extras={
@@ -44,7 +52,13 @@ ls
   fix('Терминал · сравнение из корня AnsibleLab',
    'ansible-inventory --graph\n# Только localhost',
    'cd examples/intro\nansible --version\nansible-inventory --graph',
-   'В каталоге примера выбран его ansible.cfg. В web появились blue и green.'),
+   'В каталоге примера выбран его ansible.cfg. В web появились blue и green.',
+   [
+    {command:'ansible-inventory --graph',output:'@all:\n  |--@ungrouped:\n  |  |--localhost'},
+    {command:'cd examples/intro',output:''},
+    introOutputs['project/2'].find(step=>step.command==='ansible --version'),
+    introOutputs['inventory/3'].find(step=>step.command==='ansible-inventory --graph')
+   ]),
   'Команда ansible-inventory --graph показывает дерево групп. Строка с # — комментарий. После cd examples/intro строка config file в выводе ansible --version укажет на примеры. Если задана ANSIBLE_CONFIG, она может выбрать другой файл.',
   'Что проверять, если смена папки не помогла?',
   'Посмотреть строку config file в выводе ansible --version и значение ANSIBLE_CONFIG.'),
@@ -157,11 +171,12 @@ vars:
   'Внутри учебного файла есть строка demo_token. После шифрования человек без пароля может узнать формат файла, но не прочитать значение.',
   fix('secrets.yml · пример с вымышленным значением',
    'demo_token: "demo-value"',
-   '$ANSIBLE_VAULT;1.1;AES256\n633539…',
-   'Показано только начало файла. Полный шифротекст создаёт утилита ansible-vault.'),
+   'head -n 1 secrets.yml\n$ANSIBLE_VAULT;1.1;AES256',
+   'Команда head читает заголовок. Весь файл покажет cat.',
+   [{command:'cat secrets.yml',output:encryptedDemo}]),
   'Закрытые данные защищают до публикации. На слайде использовано учебное значение. В репозитории есть плейбук для проверки, а сам secrets.yml исключён из Git. Пароль для расшифровки вводится отдельно в терминале.',
-  'Можно ли использовать фрагмент шифротекста со слайда вместо файла?',
-  'Нет. Для запуска требуется весь файл, созданный командой ansible-vault create secrets.yml.'),
+  'Достаточно ли заголовка Vault для расшифровки?',
+  'Нет. Нужны весь файл и его пароль. Для своего опыта создай их командой ansible-vault create secrets.yml.'),
  secrets:slide('Где секрет может стать видимым',
   'При выполнении сценария переменная уже доступна Ansible. Даже учебный токен не стоит выводить в журнал отладки.',
   fix('Фрагменты tasks · demo_token из Vault',

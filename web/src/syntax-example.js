@@ -1,3 +1,5 @@
+import {introOutputs} from './intro-outputs.js'
+
 // Each page describes the complete sources to compare with the current table.
 // One entry per table row: a 1-based line number, a list of lines, or 0
 // when that row refers only to the companion file or terminal.
@@ -16,13 +18,13 @@ export function examplePages(example){
   ]
   case 'install':return [
    [shell([1,1,1,2])],
-   [shell([2,2,2]),output([0,0,1])],
-   [output([[1,2],3,0],out+'\nVersion: 2.22.1\nLocation: …/.venv/lib/python3.14/site-packages'),
+   [output([0,0,1]),shell([2,2,2])],
+   [output([[1,2],8,0]),
     {label:'requirements.txt',text:'ansible-core==2.22.1',lines:[0,0,1]}]
   ]
   case 'project':return [
    [shell([2,[3,4],4])],
-   [shell([4,4,4]),output([0,[1,2],[1,2]])]
+   [shell([4,4,4]),output([0,[2,3],[2,3]])]
   ]
   case 'yaml':return [
    ...simple([1,1,[2,3],2],[3,4,5,6]),
@@ -30,16 +32,16 @@ export function examplePages(example){
   ]
   case 'config':return [
    [file([1,2,3,4])],
-   [file([5,6,0,0]),shell([0,0,1,2],run+'\n# '+out)]
+   [file([5,6,0,0]),shell([0,0,1,2],run+' | grep DEFAULT_FORKS\n# '+out.split('\n').find(s=>s.startsWith('DEFAULT_FORKS(')))]
   ]
   case 'inventory':return [
    [file([0,0,6,1]),terminal([1,1,1,0])],
    ...simple([2,3,4],[4,5,6,7]),
-   [file([8,9,6]),output([0,0,1])]
+   [file([8,9,6]),output([0,0,[1,2,3]])]
   ]
   case 'adhoc':return [
    [shell([3,3,3,3])],
-   [shell([3,3,3,2],'ansible blue -m ansible.builtin.ping\n# pong\n'+run+'\n# '+out)]
+   [shell([6,6,[6,9],[1,4]],'ansible blue -m ansible.builtin.ping\n'+out.replace('"ready"','"pong"')+'\n'+run+'\n'+out)]
   ]
   case '01':return [
    [file([0,0,1,2]),terminal([1,1,0,0])],
@@ -88,7 +90,7 @@ export function examplePages(example){
   case 'galaxy':return [
    [file([1,2,3])],
    [file([2,0,0]),shell([1,2,2],'ansible-galaxy collection install -r requirements.yml -p ./collections\n'+run)],
-   [file([0,0,2]),shell([1,2,3],run+'\n# '+out+'\nansible-doc -s community.general.ini_file')]
+   [file([0,0,2]),shell([1,2,3],run+'\n# Найди параметр dest:\nansible-doc -s community.general.ini_file')]
   ]
   case 'keys':return [
    [shell([3,3,3,3])],
@@ -117,17 +119,23 @@ export function examplePages(example){
   case '12':return [
    [file([0,1,2,3]),terminal([1,0,0,0])],
    ...simple([4,5,6],[7,8,9,10]),
-   [file([11,11,11]),{label:'Пример вывода',text:out+' Права 0755',lines:[0,1,1]}]
+   [file([11,11,11]),{label:'Сообщения debug',lines:[0,[1,2],[1,2]],
+    text:Array.from(out.matchAll(/ok: \[(\w+)\] => \{\s+"msg": "([^"]+)"/g),
+     ([,host,msg])=>host+' · '+msg).join('\n')}]
   ]
-  case 'vault':return [
-   [shell([3,3,3,0]),output([0,0,0,1])],
-   [terminal([1,0,0],'ansible-vault encrypt_string --prompt --name demo_token'),
-    {label:'Формат зашифрованного значения',text:'demo_token: !vault |\n  $ANSIBLE_VAULT;1.1;AES256\n  …',lines:[1,1,1]}]
-  ]
+  case 'vault':{
+   const {command,output:log}=introOutputs['secrets/2'][0]
+   const lines=log.split('\n')
+   return [
+   [shell([3,3,3,0]),{label:'Параметр из справки',text:out.split('\n').find(s=>s.includes('--prompt ')).trim(),lines:[0,0,0,1]}],
+   [{label:'Готовый YAML',text:lines.slice(5).join('\n'),lines:[1,1,1]},
+    shell([4,0,0],[command,...lines.slice(0,5)].join('\n'))]
+   ]
+  }
   case 'secrets':return [
    [file([1,7,0,8]),terminal([1,1,1,1])],
    [file([0,8,11,11]),terminal([1,1,1,1])],
-   [file([9,10,0]),output([0,0,1])]
+   [file([9,10,0]),output([0,0,3])]
   ]
   case '13':return [
    [file([0,0,0,0],'status.txt'),terminal([1,1,1,1],prepare)],

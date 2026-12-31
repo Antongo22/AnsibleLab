@@ -1,4 +1,5 @@
 import {diagram} from './diagrams.js'
+import {openOutput} from './output-view.js'
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
 
 // All examples are local to the slide. Only the editor calls the lab runner.
@@ -23,7 +24,7 @@ export function setupVisuals({icon,esc,formatCode,progress}){
     <div class="v-path">${esc(v.name)}</div>
     <div class="v-wrong"><b>До исправления</b><pre>${formatCode(v.before)}</pre></div>
     <div class="v-right"><b>После исправления</b><pre>${formatCode(v.after)}</pre></div>
-    <div class="v-outcome">${icon(Check,19)}${esc(v.result)}</div></div>`
+    <div class="v-outcome">${icon(Check,19)}${esc(v.result)}${v.logs?'<button id="vLog">Полный вывод</button>':''}</div></div>`
    case 'model':return pane('Модель · copy',`
     <div class="v-body">
      <div class="v-pair"><span>Нужная версия</span>${choice('version',[['v1','v1'],['v2','v2']])}</div>
@@ -57,6 +58,7 @@ export function setupVisuals({icon,esc,formatCode,progress}){
   const items=attr=>Array.from(area.querySelectorAll('[data-'+attr+']'))
   const mark=(attr,k)=>items(attr).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(k)))
   const set=(id,value)=>$(id).textContent=value
+  if(v.logs)$('vLog').onclick=()=>openOutput(v.logs,v.name)
   if(v.type==='experiment'){
    const field=$('vEdit')
    function paint(value){

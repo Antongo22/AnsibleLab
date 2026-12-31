@@ -152,6 +152,33 @@ try{
   console.log(hash,pages.length,'slides,',report.states,'states with answers closed and open,',report.syntaxViews,'syntax views,',report.variants,'practice variants,',report.files,'source views')
   errors.push(...report.failures,...report.gaps)
  }
+ // A missing first line must fail even when the remaining suffix looks valid.
+ const journal=page.locator('#outputDialog[open]')
+ for(const w of [width,320]){
+  await page.setViewportSize({width:w,height})
+  await page.goto('https://lab.invalid/#show/06/7')
+  await page.locator('#syntaxExample').click()
+  const file=page.locator('#docPage .run-log')
+  assert.equal(await file.textContent(),'curl\ngit\ncount=2')
+  assert.ok(await file.evaluate(el=>el.clientHeight>=el.scrollHeight-1))
+  await page.locator('#docPage .log-expand').click()
+  assert.equal(await journal.locator('.log-response').last().textContent(),await file.textContent())
+  assert.match(await journal.locator('.log-response').first().textContent(),/ansible.builtin.template[\s\S]+PLAY RECAP/)
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('#syntaxCode').isVisible())
+  await page.goto('https://lab.invalid/#show/15/3')
+  await page.locator('#docPage .log-expand').click()
+  for(const panel of [journal,journal.locator('.log-scroll')]){
+   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  await journal.locator('select').selectOption({index:10})
+  assert.equal(await journal.locator('.log-response').last().textContent(),'<h1>green / v1</h1>')
+  assert.ok(await journal.locator('.log-scroll').evaluate(el=>el.scrollTop>0&&el.scrollHeight-el.scrollTop<=el.clientHeight+1))
+  await page.keyboard.press('Escape')
+  assert.ok(page.url().endsWith('#show/15/3'))
+ }
+ await page.setViewportSize({width,height})
+ console.log('Full template output, long transcripts and last command on desktop and phone')
  await page.goto('https://lab.invalid/#show/05/7')
  const field=page.locator('#syntaxTable tbody tr').filter({hasText:'item.name'})
  const mark=page.locator('#docPage .syntax-match')

@@ -1,7 +1,9 @@
 """Replay syntax-panel commands in a disposable copy with its own SSH hosts."""
 import json
+import difflib
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess as sp
@@ -9,6 +11,33 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def normalized(text, path, topic):
+    """Keep the data and task order. Ignore machine-specific presentation."""
+    for folder in (path.resolve(), path, ROOT):
+        text = text.replace(str(folder), "/home/student/AnsibleLab")
+    text = "\n".join(line.rstrip() for line in text.strip("\n").splitlines())
+    if topic == "config":
+        # These settings belong to the test harness, not to the classroom example.
+        text = re.sub(r"^(ANSIBLE_HOME|ANSIBLE_NOCOLOR|PAGER)\(.*\n", "", text, flags=re.M)
+    if topic == "install":
+        # pip versions expose different metadata for the same wheel.
+        fields = dict(line.split(":", 1) for line in text.splitlines() if ":" in line)
+        return [re.sub(r"python3\.\d+", "python3", fields[k]) for k in ("Name", "Version", "Location")]
+    if topic == "vault":
+        # argparse wraps and groups help differently across Python releases.
+        return re.findall(r"--[\w-]+", text.split("options:")[-1])
+    if topic == "galaxy":
+        return text.split()
+    if topic in ("10", "11", "12", "15", "priority"):
+        text = re.sub(r"(localhost:|127\.0\.0\.1:)\d+", r"\1PORT", text)
+        # Parallel hosts can finish in either order. Sort complete responses,
+        # keeping the message attached to the host that actually returned it.
+        pair = r"((?:green \| SUCCESS|ok: \[green\])(?: => \{[^}]*\})?)\n" \
+               r"((?:blue \| SUCCESS|ok: \[blue\])(?: => \{[^}]*\})?)"
+        text = re.sub(pair, r"\2\n\1", text)
+    return text.splitlines()
 
 
 def verify_syntax(path, env):
@@ -46,12 +75,26 @@ def verify_syntax(path, env):
                         time.sleep(.05)
                 else:
                     raise RuntimeError("Timed out waiting for the local HTTP server")
-            result = sp.run(["bash", "-eu", "-o", "pipefail", "-c", case["run"]],
+            # Keep cwd and environment between commands, but compare stdout for
+            # each command separately so lines cannot move between examples.
+            script = "\nprintf '\\0'\n".join(step["command"] for step in case["steps"])
+            result = sp.run(["bash", "-eu", "-o", "pipefail", "-c", script],
                             cwd=path, env=env, stdin=sp.DEVNULL, capture_output=True,
                             text=True, timeout=90)
-            if result.returncode or case["out"] not in result.stdout:
-                raise RuntimeError(f"Syntax {topic}: {case['run']}\nExpected {case['out']!r}\n"
-                                   + result.stderr[-1000:] + result.stdout[-1500:])
+            if result.returncode:
+                raise RuntimeError(f"Syntax {topic}: {case['run']}\n" + result.stderr[-1000:] + result.stdout[-1500:])
+            for step, output in zip(case["steps"], result.stdout.split("\0"), strict=True):
+                if step["command"].startswith("cat "):
+                    filename = step["command"][4:]
+                    if (path / filename).read_text() != step["output"] + "\n":
+                        raise RuntimeError(f"Syntax {topic}: содержимое {filename} не совпадает со слайдом")
+                if not output and not step["output"]:
+                    continue
+                expected = normalized(step["output"], path, topic)
+                actual = normalized(output, path, topic)
+                if actual != expected:
+                    diff = difflib.unified_diff(expected, actual, "slide", "stdout", lineterm="")
+                    raise RuntimeError(f"Syntax {topic}: {step['command']}\n" + "\n".join(diff)[:1700])
             print("✓ Syntax", topic, flush=True)
         finally:
             if server:
