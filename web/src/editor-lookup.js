@@ -1,6 +1,7 @@
 import {ansibleHelp} from './help-ansible.js'
 import {expressionHelp} from './help-expressions.js'
 import {commandHelp,configHelp,nginxHelp,serviceHelp,yamlHelp} from './help-formats.js'
+import {inventoryHelp,composeHelp} from './help-inventory.js'
 
 const modules=new Map(Object.keys(ansibleHelp)
  .filter(key=>key.split('.').length===3)
@@ -35,10 +36,32 @@ export function explainSelection(file,line,from,to){
  const before=line.slice(0,start),after=line.slice(start+key.length)
  if((/\w$/.test(before)&&/^\w/.test(key))||(/\w$/.test(key)&&/^\w/.test(after)))return null
 
- if(file.endsWith('.cfg'))return config(key)
+ if(file.endsWith('.cfg')){
+  // Show the actual project setting when selecting its value, rather than a diff example.
+  const setting=line.match(/^\s*(inventory|callback_plugins|callbacks_enabled|retry_files_enabled|host_key_checking|pipelining)\s*=\s*(.+?)\s*$/)
+  if(setting&&key===setting[2])return config(setting[1])
+  return config(key)
+ }
 
  const template=file.endsWith('.j2')
  if(!template)key=key.replace(/^-\s+/,'').replace(/^([\w.]+)\s*:$/,'$1')
+ if(file==='compose.yaml'){
+  if(['&node','*node','<<','<<:','<<: *node','node'].includes(key))key='x-node'
+  if(key==='LAB_PUBLIC_KEY')key='environment'
+  if(/^\s*-\s*["']?127\.0\.0\.1::/.test(line)&&/\d/.test(key))key='ports'
+  if(/^\s*image:/.test(line)&&key==='local')key='image'
+  return lookup(composeHelp,key,'Docker Compose')||lookup(yamlHelp,key,'YAML')
+ }
+ if(file==='inventory.yml'||file==='.state/hosts.yml'){
+  const item=lookup(inventoryHelp,key,'Инвентарь Ansible')
+  if(item)return item
+  const field=line.match(/^\s*(ansible_connection|ansible_host|ansible_user|ansible_port|http_port)\s*:\s*(.+?)\s*$/)
+  if(field&&key===field[2])return expression(field[1])
+ }else if(!template){
+  const target=key.match(/^hosts:\s*(web|localhost|blue|green|all)$/)
+  if(target)key=target[1]
+  if((target||/\bhosts:\s*$/.test(before))&&(key==='blue'||key==='green'))return lookup(inventoryHelp,key,'Инвентарь Ansible')
+ }
  if(delimiters.has(key))return expression(delimiters.get(key))
  const wrapped=key.match(/^{{\s*(.*?)\s*}}$/)
  if(wrapped)key=wrapped[1]

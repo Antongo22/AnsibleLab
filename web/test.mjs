@@ -1,3 +1,4 @@
+import {references} from './test-references.mjs'
 // Offline component test. Uses local files with an in-memory data source only.
 import {full} from './src/deck.js'
 import {JSDOM} from 'jsdom'
@@ -19,15 +20,22 @@ function files(root,id){
  const dir='../'+root+'/'+id+'/'
  return Object.fromEntries(readdirSync(dir,{recursive:true}).sort().filter(f=>/\.(j2|yml|cfg)$/.test(f)).map(f=>[f,read(dir+f)]))
 }
+let online=false
 w.fetch=async (path,options)=>{
  const req=JSON.parse(options.body),id=req.lesson
  let result
  switch(path){
- case '/api/state':result={hosts:{},passed,completed:passed.length===15?1780000000:null};break
- case '/api/lesson':result={text:read('../lessons/'+id+'.md'),files:files('starters',id),original:files('starters',id),hasSolution:true,revision:'a',outputs:{}};break
+ case '/api/state':result={hosts:online?{blue:51002,green:51004}:{},passed,completed:passed.length===15?1780000000:null};break
+ case '/api/lesson':result={text:read('../lessons/'+id+'.md'),references:references(id,online),files:files('starters',id),original:files('starters',id),hasSolution:true,revision:'a',outputs:{}};break
+ case '/api/references':result=references(id,online);break
  case '/api/solution':solutions.push(id);result=files('solutions',id);break
  case '/api/guide':result={text:read('../GUIDE.md')};break
  case '/api/start':
+  if(['up','down'].includes(req.action)){
+   online=req.action==='up'
+   result={id:'stand',action:req.action,lesson:id,output:'',code:0}
+   break
+  }
   if(req.action==='config'){
    assert.equal(id,'04')
    result={id:'cfg',action:'config',lesson:id,output:'forks = 5    always = False\nchanged=1',code:0}
@@ -89,7 +97,8 @@ try {
   $('docClose').click()
   assert.equal($('editor').textContent,draft)
   assert.equal(solutions.length,i)
-  const paths=Object.keys(files('starters',id))
+  const refs=references(id)
+  const paths=[...Object.keys(files('starters',id)),...Object.keys(refs)]
   assert.equal($('filePicker').hidden,paths.length===1)
   assert.deepEqual(Array.from($('fileTabs').children,b=>b.title),paths)
   if(paths.length>1){
@@ -111,7 +120,49 @@ try {
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
    assert.equal($('fileMenu').querySelector('[aria-current=true]').title,name)
+   const locked=!!refs[name]
+   assert.equal($('fileTabs').querySelector('.active').classList.contains('reference'),locked)
+   assert.equal($('reset').hidden,locked)
+   assert.equal($('saved').hidden,locked)
+   assert.equal($('refBar').hidden,!locked)
+   assert.equal(d.querySelector('#editor .cm-content').getAttribute('contenteditable'),String(!locked))
+   assert.equal($('configBar').hidden,id!=='04'||name!=='ansible.cfg')
+   if(locked){
+    assert.match($('refMode').textContent,/только чтение/i)
+    assert.equal(d.querySelector('#editor .cm-content').getAttribute('aria-readonly'),'true')
+    assert.equal($('refDescription').textContent,refs[name].description)
+   }
   }
+  $('backToWork').click()
+  assert.equal($('fileTabs').querySelector('.active').title,Object.keys(files('starters',id)).at(-1))
+  $('fileTabs').querySelector('[title="main.yml"]').click()
+  assert.ok(!$('openInventory').hidden)
+  if(id==='01'){
+   d.querySelector('#reading a[href="../inventory.yml"]').click()
+   assert.ok(!$('modal').open)
+  }else $('openInventory').click()
+  assert.equal($('refArgs').textContent,i<9?'-i inventory.yml --limit localhost':'-i .state/hosts.yml --limit web')
+  if(id==='10'){
+   assert.match($('refMode').textContent,/Пример/)
+   assert.doesNotMatch($('editor').textContent,/ansible_port/)
+   await $('env').onclick()
+   $('toggleHosts').click()
+   await delay(15)
+   assert.match($('editor').textContent,/ansible_port: 51001/)
+   assert.doesNotMatch($('refMode').textContent,/Пример/)
+   assert.equal(d.querySelectorAll('#editor .inventory-node').length,3)
+   $('refreshInventory').click()
+   await delay(15)
+   assert.match($('editor').textContent,/ansible_port: 51003/)
+   await $('env').onclick()
+   $('toggleHosts').click()
+   $('confirmDown').click()
+   await delay(15)
+   assert.match($('refMode').textContent,/Пример/)
+   assert.doesNotMatch($('editor').textContent,/ansible_port/)
+  }
+  $('backToWork').click()
+  assert.equal($('fileTabs').querySelector('.active').title,'main.yml')
   $('tabs').children[1].click()
   assert.ok($('readSection').options.length>=4)
   assert.equal($('readSection').options.length,d.querySelectorAll('.read-part').length)

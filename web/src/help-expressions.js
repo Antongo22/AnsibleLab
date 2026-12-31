@@ -223,13 +223,13 @@ export const expressionHelp = {
   // Узлы, подключение и встроенные переменные Ansible
   localhost: [
     'В локальных заданиях localhost обозначает компьютер, где работает Ansible.',
-    'В инвентаре курса для этой цели задано локальное подключение. Если запустить лабораторию в WSL, задачи выполнятся внутри Linux в WSL.',
-    '- hosts: localhost\n  tasks:\n    - ansible.builtin.debug:\n        msg: "Работаем локально"'
+    'В уроках 01–09 тренажёр передаёт -i inventory.yml --limit localhost. В этом файле для localhost указан local. На Mac задачи выполнятся в macOS, при запуске из WSL — внутри Linux в WSL.',
+    'all:\n  hosts:\n    localhost:\n      ansible_connection: local'
   ],
   web: [
-    'В строке hosts это имя группы узлов из инвентаря курса.',
-    'В лаборатории в группу входят blue и green. При выборе web Ansible направит задачи обоим узлам.',
-    '- hosts: web\n  tasks:\n    - ansible.builtin.debug:\n        var: inventory_hostname'
+    'Имя группы, которое выбрал автор inventory. В неё входят blue и green.',
+    'В уроках 10–15 ключ -i .state/hosts.yml выбирает файл, а --limit web оставляет только участников web. Строка hosts: web в main.yml выбирает оба узла. Способ подключения задают отдельно.',
+    'web:\n  hosts:\n    blue: {}\n    green: {}'
   ],
   inventory_hostname: [
     'Имя текущего узла в инвентаре Ansible.',
@@ -283,8 +283,8 @@ export const expressionHelp = {
   ],
   ansible_connection: [
     'Переменная инвентаря, которая выбирает способ подключения к узлу.',
-    'Значение local запускает задачи на управляющем компьютере. Так можно отрабатывать примеры без SSH.',
-    'localhost:\n  ansible_connection: local'
+    'Значение local запускает команды на этом компьютере без SSH. В .state/hosts.yml эта настройка отсутствует, поэтому стенд использует SSH по умолчанию.',
+    'all:\n  hosts:\n    localhost:\n      ansible_connection: local'
   ],
   ansible_python_interpreter: [
     'Путь к Python для выполнения модулей на целевом узле.',
@@ -293,18 +293,18 @@ export const expressionHelp = {
   ],
   ansible_host: [
     'Адрес, по которому Ansible подключается к узлу.',
-    'Узел в инвентаре называется east, а подключение пойдёт к адресу 192.0.2.10. В inventory_hostname останется east.',
-    'east:\n  ansible_host: 192.0.2.10'
+    'У blue и green общий адрес 127.0.0.1 на компьютере студента. Docker узнаёт нужный контейнер по порту ansible_port. Имя узла в inventory_hostname при этом остаётся blue или green.',
+    'web:\n  vars:\n    ansible_host: 127.0.0.1'
   ],
   ansible_port: [
     'Номер порта для подключения Ansible к узлу.',
-    'Здесь SSH использует порт 2222. В лаборатории Docker выделяет каждому контейнеру свой порт на компьютере.',
-    'east:\n  ansible_port: 2222'
+    'В этом примере Docker перенаправит подключение с порта 50001 на порт 22 внутри blue. Для green он выделит другой порт. Текущие номера покажет ./lab status.',
+    'web:\n  hosts:\n    blue:\n      ansible_port: 50001'
   ],
   ansible_user: [
     'Имя пользователя для подключения к узлу.',
-    'Ansible установит SSH-соединение от имени deploy. Для повышения прав отдельной задачи используют become.',
-    'east:\n  ansible_user: deploy'
+    'В разделе vars группы web задан student. Ansible войдёт по SSH в каждый контейнер под этой учётной записью.',
+    'web:\n  vars:\n    ansible_user: student'
   ],
   ansible_ssh_private_key_file: [
     'Путь к файлу закрытого ключа для SSH на управляющей машине.',
@@ -313,7 +313,7 @@ export const expressionHelp = {
   ],
   http_port: [
     'Переменная лаборатории с портом веб-сервиса на компьютере.',
-    'Docker связывает этот порт с портом приложения в контейнере. Для соединения по SSH у того же узла есть отдельный ansible_port.',
+    'Docker направляет запросы с этого порта на порт 8080 в контейнере. Сайт ответит после запуска Nginx. Для SSH у того же узла есть отдельный ansible_port.',
     'msg: "http://127.0.0.1:{{ http_port }}/"'
   ],
   ansible_facts: [

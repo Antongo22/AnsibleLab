@@ -1,9 +1,9 @@
 export const ansibleHelp = {
   // Устройство плейбука и выбор узлов
   hosts: [
-    'В плейбуке выбирает узлы для выполнения задач.',
-    'Здесь задачи получат все узлы группы db. В inventory под ключом hosts перечисляют самих участников группы.',
-    '- hosts: db\n  tasks:\n    - ansible.builtin.ping:'
+    'В плейбуке выбирает узел или группу из inventory.',
+    'В уроках 10–15 открой .state/hosts.yml рядом с main.yml. Под web и hosts перечислены blue и green. Если указать hosts: blue, задачи получит только blue.',
+    '- hosts: web\n  tasks:\n    - ansible.builtin.ping:'
   ],
   all: [
     'Встроенная группа всех узлов в inventory.',

@@ -19,7 +19,8 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-import yaml
+from references import project_text, references, ssh_inventory
+from servers import NODES
 
 
 TOKEN = secrets.token_urlsafe(32)
@@ -87,8 +88,8 @@ def save(n, data):
 
 def outputs(n):
     result = {}
-    if n in NODE_FILES and Path(".state/hosts.yml").is_file():
-        for node in ("blue", "green"):
+    if n in NODE_FILES and ssh_inventory() is not None:
+        for node in NODES:
             for path in NODE_FILES[n]:
                 try:
                     output = sp.run(["docker", "compose", "exec", "-T", "--user", "student",
@@ -107,16 +108,16 @@ def outputs(n):
 
 
 def machines():
-    p = Path(".state/hosts.yml")
-    if not p.is_file():
+    inventory = ssh_inventory()
+    if not inventory:
         return {}
     try:
-        hosts=yaml.safe_load(p.read_text())["web"]["hosts"]
-        for node in ("blue","green"):
-            with socket.create_connection(("127.0.0.1",int(hosts[node]["ansible_port"])), timeout=.35):
+        hosts=inventory["web"]["hosts"]
+        for node in NODES:
+            with socket.create_connection(("127.0.0.1",hosts[node]["ansible_port"]), timeout=.35):
                 pass
-        return {node:int(hosts[node]["http_port"]) for node in ("blue","green")}
-    except (OSError,ValueError,TypeError,KeyError,yaml.YAMLError):
+        return {node:hosts[node]["http_port"] for node in NODES}
+    except OSError:
         return {}
 
 
@@ -181,14 +182,16 @@ def api(path, data):
             JOB.stop()
         return JOB.snapshot()
     if path=="guide":
-        return {"text":Path("GUIDE.md").read_text(),"inventory":Path("inventory.yml").read_text()}
+        return {"text":Path("GUIDE.md").read_text(),"inventory":project_text(Path("inventory.yml")) or ""}
     require(n in LESSONS)
+    if path=="references":
+        return references(n)
     has_solution=all((Path("solutions")/n/f).is_file() for f in FILES[n])
     if path=="lesson":
         files=read_files("work",n)
         return dict(text=LESSONS[n].read_text(),files=files,revision=revision(files),
                     original=read_files("starters",n),hasSolution=has_solution,
-                    outputs=outputs(n))
+                    outputs=outputs(n),references=references(n))
     if path=="solution":
         require(has_solution, "В этой копии проекта нет решения для урока.")
         return read_files("solutions",n)

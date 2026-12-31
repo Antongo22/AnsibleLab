@@ -1,4 +1,4 @@
-import {Check,ChevronDown,FileCode2,FolderOpen} from 'lucide'
+import {Check,ChevronDown,FileCode2,FolderOpen,LockKeyhole} from 'lucide'
 
 export function setupEditorFiles({icon,esc,select}){
  const picker=document.getElementById('filePicker')
@@ -58,8 +58,9 @@ export function setupEditorFiles({icon,esc,select}){
  document.addEventListener('pointerdown',outside)
  document.addEventListener('focusin',outside)
 
- function setFiles(names){
+ function setFiles(editable,references){
   dismiss(false)
+  const names=[...editable,...Object.keys(references)]
   picker.hidden=names.length<2
   picker.setAttribute('aria-label','Все файлы задания ('+names.length+')')
   picker.innerHTML=icon(FolderOpen,17)+'<span>Файлы</span><b>'+names.length+'</b>'+icon(ChevronDown,14)
@@ -67,7 +68,9 @@ export function setupEditorFiles({icon,esc,select}){
    const label=short?path.replace(/^roles\/[^/]+\//,''):path
    const base=label.lastIndexOf('/')+1
    const folder=base?`<span class="file-dir">${esc(label.slice(0,base))}</span><wbr>`:''
-   return `<button title="${esc(path)}" aria-label="${esc(path)}">${icon(FileCode2,16)}<span>${folder}${esc(label.slice(base))}</span>${short?'':icon(Check,16)}</button>`
+   const locked=Object.hasOwn(references,path)
+   const attrs=locked?'class="reference" aria-description="Только чтение"':''
+   return `<button title="${esc(path)}" aria-label="${esc(path)}" ${attrs}>${icon(locked?LockKeyhole:FileCode2,locked?14:16)}<span>${folder}${esc(label.slice(base))}</span>${short?'':icon(Check,16)}</button>`
   }
   tabs.innerHTML=names.map(name=>button(name,true)).join('')
   menu.innerHTML=names.map(name=>button(name,false)).join('')

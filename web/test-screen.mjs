@@ -1,3 +1,4 @@
+import {references} from './test-references.mjs'
 // Test the shipped bundle in a fresh, offline browser with only synthetic student data.
 import assert from 'node:assert/strict'
 import {readFileSync as read, readdirSync, mkdirSync} from 'node:fs'
@@ -10,12 +11,18 @@ const errors=[]
 try{
  const [width,height]=(process.env.SCREEN_SIZE||'1280x720').split('x').map(Number)
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
- const solutionRequests=[]
+ const solutionRequests=[],saves=[]
+ let online=false
  page.on('pageerror',e=>errors.push(String(e)))
  await page.route('**/*',route=>{
   const request=route.request(),{pathname,origin}=new URL(request.url())
   if(origin!=='https://lab.invalid')return route.abort()
-  if(pathname==='/api/state')return route.fulfill({json:{hosts:{},passed:[]}})
+  if(pathname==='/api/state')return route.fulfill({json:{hosts:online?{blue:51002,green:51004}:{},passed:[]}})
+  if(pathname==='/api/references')return route.fulfill({json:references(request.postDataJSON().lesson,online)})
+  if(pathname==='/api/save'){
+   saves.push(request.postDataJSON())
+   return route.fulfill({json:{revision:'b',passed:[]}})
+  }
   if(pathname==='/api/lesson'||pathname==='/api/solution'){
    const {lesson}=request.postDataJSON()
    assert.match(lesson,/^\d\d$/)
@@ -27,7 +34,7 @@ try{
     solutionRequests.push(lesson)
     return route.fulfill({json:files})
    }
-   return route.fulfill({json:{text:read('../lessons/'+lesson+'.md','utf8'),files,original:files,hasSolution:true,outputs:{},revision:'a'}})
+   return route.fulfill({json:{text:read('../lessons/'+lesson+'.md','utf8'),references:references(lesson,online),files,original:files,hasSolution:true,outputs:{},revision:'a'}})
   }
   if(pathname==='/')return route.fulfill({path:'index.html'})
   if(/^\/[\w.-]+\.(js|css|woff2|svg)$/.test(pathname))return route.fulfill({path:'dist'+pathname})
@@ -318,7 +325,7 @@ try{
   const id=String(n).padStart(2,'0')
   await page.locator('button.lesson').nth(n-1).click()
   await page.getByText('Урок '+id,{exact:true}).first().waitFor({timeout:3000})
-  if(n===1)assert.ok(await page.locator('#filePicker').isHidden())
+  assert.ok(await page.locator('#filePicker').isVisible())
   if(n===4){
    assert.ok(await page.locator('#probeConfig').isVisible())
    assert.equal(await page.locator('#fileTabs .active').getAttribute('title'),'ansible.cfg')
@@ -347,6 +354,7 @@ try{
  // Lesson 15 ends with a long template path. Keep it selected across layout changes.
  const picker=page.locator('#filePicker'),menu=page.locator('#fileMenu')
  const names=readdirSync('../starters/15',{recursive:true}).filter(name=>/\.(j2|yml)$/.test(name)).sort()
+ names.push(...Object.keys(references('15')))
  let selected='main.yml'
  async function checkSelected(){
   assert.equal(await picker.getAttribute('aria-expanded'),'false')
@@ -392,6 +400,37 @@ try{
  await page.setViewportSize({width,height})
  await checkSelected()
  console.log('Editor file access on phones, split panes and expanded view')
+ // The inventory is adjacent to student work but cannot enter a save payload.
+ await page.goto('https://lab.invalid/#10')
+ await page.locator('#openInventory').waitFor()
+ await content.click()
+ await page.keyboard.press('Control+Home')
+ await page.keyboard.type('# draft')
+ await page.locator('#openInventory').click()
+ await page.locator('#refBar').waitFor()
+ assert.equal(await content.getAttribute('contenteditable'),'false')
+ assert.ok(await page.locator('#reset').isHidden())
+ const inventory=await content.innerText()
+ assert.match(inventory,/blue:[\s\S]*green:/)
+ await content.click()
+ await page.keyboard.type('do not write')
+ await page.keyboard.press('Backspace')
+ await page.keyboard.press('Control+z')
+ assert.equal(await content.innerText(),inventory)
+ await content.getByText('blue',{exact:true}).dblclick()
+ await checkHelp('blue')
+ await page.keyboard.press('Escape')
+ online=true
+ await page.locator('#refreshInventory').click()
+ await content.getByText('51001',{exact:true}).waitFor({timeout:2500})
+ await page.locator('#backToWork').click()
+ assert.match(await content.innerText(),/# draft/)
+ assert.equal(await content.getAttribute('contenteditable'),'true')
+ await page.waitForTimeout(650)
+ assert.equal(saves.length,1)
+ assert.deepEqual(Object.keys(saves[0].files),['main.yml'])
+ assert.match(saves[0].files['main.yml'],/# draft/)
+ console.log('Read-only inventory, selection help, refresh and isolated autosave')
  if(dir)for(const route of ['show/yaml/9','show/13/9','show/15/9','class/1','class/13','class/19','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
   await page.goto('https://lab.invalid/#'+route)
   await page.waitForTimeout(100)

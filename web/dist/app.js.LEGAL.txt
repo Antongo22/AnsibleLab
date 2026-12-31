@@ -21,6 +21,7 @@ lucide/dist/esm/icons/cloud-check.mjs:
 lucide/dist/esm/icons/cloud.mjs:
 lucide/dist/esm/icons/code-xml.mjs:
 lucide/dist/esm/icons/copy.mjs:
+lucide/dist/esm/icons/corner-up-left.mjs:
 lucide/dist/esm/icons/ellipsis.mjs:
 lucide/dist/esm/icons/external-link.mjs:
 lucide/dist/esm/icons/eye-off.mjs:
@@ -32,6 +33,7 @@ lucide/dist/esm/icons/laptop.mjs:
 lucide/dist/esm/icons/lightbulb.mjs:
 lucide/dist/esm/icons/list-checks.mjs:
 lucide/dist/esm/icons/list-tree.mjs:
+lucide/dist/esm/icons/lock-keyhole.mjs:
 lucide/dist/esm/icons/lock.mjs:
 lucide/dist/esm/icons/maximize-2.mjs:
 lucide/dist/esm/icons/maximize.mjs:
@@ -44,6 +46,7 @@ lucide/dist/esm/icons/notebook-pen.mjs:
 lucide/dist/esm/icons/panel-left.mjs:
 lucide/dist/esm/icons/play.mjs:
 lucide/dist/esm/icons/presentation.mjs:
+lucide/dist/esm/icons/refresh-cw.mjs:
 lucide/dist/esm/icons/rotate-ccw.mjs:
 lucide/dist/esm/icons/server.mjs:
 lucide/dist/esm/icons/settings-2.mjs:

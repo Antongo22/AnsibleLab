@@ -42,9 +42,39 @@ export const configHelp = {
     '[defaults]\n# forks = 8\nforks = 3'
   ],
   inventory: [
-    'Путь к списку машин и групп для запуска Ansible.',
-    'Здесь Ansible ищет hosts.yml рядом с ansible.cfg.'+generalConfig,
-    '[defaults]\ninventory = ./hosts.yml'
+    'Путь к списку машин и групп по умолчанию.',
+    'Этот путь ведёт к inventory.yml рядом с ansible.cfg. В уроках 10–15 тренажёр указывает -i .state/hosts.yml, поэтому Ansible читает группу web из файла стенда.',
+    '[defaults]\ninventory = ./inventory.yml'
+  ],
+  retry_files_enabled: [
+    'Управляет сохранением списка узлов, на которых произошла ошибка.',
+    'При False Ansible не создаёт файл .retry. Сообщения об ошибках по-прежнему видны в терминале.',
+    '[defaults]\nretry_files_enabled = False'
+  ],
+  callback_plugins: [
+    'Папка с расширениями, которые получают события выполнения плейбука.',
+    'В папке tools/plugins лежит lab_report.py. Тренажёр использует его для проверки задания.',
+    '[defaults]\ncallback_plugins = ./tools/plugins'
+  ],
+  callbacks_enabled: [
+    'Имена дополнительных расширений, которые Ansible включает при запуске.',
+    'Расширение lab_report записывает результаты задач по узлам. Так тренажёр узнаёт, какие модули сработали и что изменилось.',
+    '[defaults]\ncallbacks_enabled = lab_report'
+  ],
+  '[ssh_connection]': [
+    'Раздел параметров подключения через SSH.',
+    'В этом разделе проект настраивает SSH-клиент для связи с blue и green. При локальном запуске Ansible обходит SSH.',
+    '[ssh_connection]\npipelining = True'
+  ],
+  ssh_args: [
+    'Дополнительные параметры, которые Ansible передаёт программе ssh.',
+    'Например, UserKnownHostsFile указывает файл с открытыми ключами учебных серверов. Команда ./lab up создаёт этот файл при подготовке стенда.',
+    '[ssh_connection]\nssh_args = -o UserKnownHostsFile=.state/known_hosts'
+  ],
+  pipelining: [
+    'Способ уменьшить число операций по SSH при запуске модулей.',
+    'При True Ansible может передать код многих модулей через стандартный ввод SSH без отдельного копирования файла на узел.',
+    '[ssh_connection]\npipelining = True'
   ],
   host_key_checking: [
     'Проверка ключа сервера при подключении по SSH.',

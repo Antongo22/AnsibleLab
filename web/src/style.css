@@ -129,6 +129,9 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 #fileTabs.compact .active .file-dir{color:#8fafff}
 #fileTabs .active:after{top:0;bottom:auto;height:3px;background:#5880ff}
 #fileTabs svg,#fileMenu svg,#filePicker svg:first-child{color:#8fafff}
+#fileMenu button.reference:not(.reference + .reference){border-top:1px solid #40516a;margin-top:4px}
+#fileTabs button.reference svg,#fileMenu button.reference svg:first-child{display:inline-block;color:#a6bad7}
+#fileTabs button.reference.active svg{color:#8fafff}
 #saved{color:#9facbf;font-size:12px;font-weight:440;margin-right:6px;padding:6px 5px;border-radius:6px}
 #saved.dirty{color:#ffd084}
 @container(max-width:900px){
@@ -153,6 +156,40 @@ footer .icon{border:1px solid var(--border);color:var(--ink)}
 }
 .source{display:flex;flex-direction:column;min-height:0}
 #editor{flex:1;min-height:0;overflow:hidden}
+#openInventory,#refBar{border-bottom:1px solid var(--rim);background:#192438;color:#b9c9e2;font-size:12px}
+#openInventory{flex:none;padding:9px 14px;min-height:36px;justify-content:flex-start;gap:7px}
+#openInventory:hover{background:#20314a}
+#openInventory:focus-visible{outline-offset:-2px}
+#openInventory b{font:500 12px var(--mono);color:#e0eaff}
+#openInventory>svg{color:#8fafff}
+.inventory-link,.ref-heading,.ref-heading strong{display:flex;align-items:center}
+.inventory-link{gap:4px;color:#96bbff;margin-left:auto;font:500 12px var(--mono)}
+.target-mode{border-left:1px solid #435570;padding-left:9px;margin-left:2px;color:#a7bad9}
+#refBar{padding:7px 15px 10px;line-height:1.45;overflow:auto;max-height:48%;flex:none;scrollbar-width:thin}
+.ref-heading,.ref-heading strong{gap:7px}
+.ref-heading strong{font-weight:600;color:#c4d8ff}
+.preview .ref-heading strong{color:#ffcf90}
+#refBar p{margin:4px 0 0;overflow-wrap:anywhere}
+#targetArgs{display:flex;align-items:baseline;gap:2px 9px;flex-wrap:wrap;margin-top:5px}
+#refArgs{color:#9be2ca;font:12px/1.5 var(--mono);overflow-wrap:anywhere}
+#editor .cm-line.inventory-node{background:#20334f;box-shadow:inset 3px 0 #7badff}
+#backToWork{color:#a6c6ff;margin-left:auto;max-width:48%;gap:6px;border-radius:6px;padding:5px 7px;font:500 12px var(--mono)}
+#backToWork span{overflow:hidden;text-overflow:ellipsis}
+#backToWork:hover{background:#2b3d5a;color:white}
+#refreshInventory{height:25px;width:25px}
+#ide:has(#refBar:not([hidden])) .cm-content{padding-top:12px}
+@container(max-width:480px){
+ #openInventory{padding-inline:10px;gap:5px}
+ #openInventory,.inventory-link,#openInventory b{font-size:11px}
+ #refBar{padding:6px 10px 8px}
+ .target-mode{display:none}
+}
+@container(max-width:375px){
+ #openInventory>svg:first-child,#backToWork svg{display:none}
+ #openInventory{flex-wrap:wrap}
+ .ref-heading{gap:3px}
+ #backToWork{min-width:0;padding-inline:3px}
+}
 #configBar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--rim);font-size:12px;color:#aab8d2}
 #probeConfig{background:#263b61;color:#c5daff;border:1px solid #405b88;border-radius:7px;padding:8px 12px;font-size:13px}
 #probeConfig:hover:not(:disabled){background:#304c7a;color:white}

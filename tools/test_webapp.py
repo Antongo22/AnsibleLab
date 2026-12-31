@@ -5,6 +5,9 @@ import tempfile
 import shutil
 import time
 import unittest
+from unittest.mock import patch
+
+import yaml
 
 import webapp as web
 import progress
@@ -60,6 +63,83 @@ class TestUI(unittest.TestCase):
             web.api("solution",{"lesson":"06"})
         with self.assertRaises(web.Invalid):
             self.launch(info,"demo","06")
+
+    def test_read_only_references(self):
+        for n in progress.IDS:
+            with self.subTest(lesson=n):
+                info = web.api("lesson", {"lesson": n})
+                refs = info["references"]
+                expected = ["inventory.yml", "tools/config_demo.yml" if n == "04" else "ansible.cfg"]
+                if int(n) >= 10:
+                    expected = [".state/hosts.yml", "ansible.cfg", "compose.yaml"]
+                self.assertEqual(list(refs), expected)
+                self.assertEqual(refs, web.api("references", {"lesson": n}))
+                self.assertTrue(refs.keys().isdisjoint(info["files"]))
+                self.assertEqual(info["revision"], web.revision(info["files"]))
+                for name, item in refs.items():
+                    self.assertTrue(item["description"])
+                    if name == ".state/hosts.yml":
+                        self.assertTrue(item["preview"])
+                        self.assertEqual(yaml.safe_load(item["text"]),
+                                         {"web": {"hosts": {"blue": {}, "green": {}}}})
+                    else:
+                        self.assertFalse(item["preview"])
+                        self.assertEqual(item["text"], Path(name).read_text())
+                    changed = {**info["files"], name: "not editable"}
+                    with self.assertRaises(web.Invalid):
+                        web.api("save", dict(lesson=n, revision=info["revision"], files=changed))
+                self.assertEqual(web.api("references", {"lesson": n}), refs)
+
+    def test_ssh_reference_refresh(self):
+        before = web.api("lesson", {"lesson": "10"})
+        progress.record("10", progress.snapshot("10"))
+        path = Path(".state/hosts.yml")
+        key = Path(".state/id_ed25519")
+        key.write_text("hidden-value")
+        nodes = {"blue": {"ansible_port": 43210, "http_port": 43211},
+                 "green": {"ansible_port": 43212, "http_port": 43213}}
+        settings = {"ansible_host": "127.0.0.1", "ansible_user": "student",
+                    "ansible_ssh_private_key_file": str(key.absolute()),
+                    "ansible_password": "hidden-value"}
+        nodes["blue"]["ansible_password"] = "hidden-value"
+        path.write_text(yaml.safe_dump({"web": {"hosts": nodes, "vars": settings},
+                                        "private": "hidden-value"}))
+        with patch.object(web, "outputs", return_value={}):
+            after = web.api("lesson", {"lesson": "10"})
+        self.assertEqual(before["revision"], after["revision"])
+        self.assertEqual(web.passed(), ["10"])
+        self.assertNotIn("hidden-value", str(after))
+        item = after["references"][".state/hosts.yml"]
+        self.assertFalse(item["preview"])
+        actual = yaml.safe_load(item["text"])["web"]
+        self.assertEqual(actual["hosts"]["blue"], {"ansible_port": 43210, "http_port": 43211})
+        self.assertEqual(actual["hosts"]["green"], nodes["green"])
+        self.assertEqual(actual["vars"], {"ansible_host": "127.0.0.1", "ansible_user": "student",
+                                          "ansible_ssh_private_key_file": ".state/id_ed25519"})
+        path.write_text(path.read_text().replace("43210", "54321"))
+        refreshed = web.api("references", {"lesson": "10"})[".state/hosts.yml"]
+        self.assertIn("ansible_port: 54321", refreshed["text"])
+        path.unlink()
+        self.assertEqual(web.api("references", {"lesson": "10"}), before["references"])
+        self.assertEqual(web.passed(), ["10"])
+
+    def test_missing_or_untrusted_reference(self):
+        with self.assertRaises(web.Invalid):
+            web.api("references", {"lesson": "../"})
+        Path("compose.yaml").unlink()
+        Path("ansible.cfg").unlink()
+        Path("ansible.cfg").symlink_to("solutions/04/ansible.cfg")
+        path = Path(".state/hosts.yml")
+        for broken in ("", "web: [", "web: {}", "web: {hosts: {blue: {ansible_port: 88888}}}"):
+            path.write_text(broken)
+            self.assertTrue(web.api("references", {"lesson": "10"})[str(path)]["preview"])
+            self.assertEqual(web.machines(), {})
+        path.unlink()
+        path.symlink_to("../solutions/10/main.yml")
+        self.assertIsNone(web.project_text(path))
+        refs = web.api("lesson", {"lesson": "10"})["references"]
+        self.assertEqual(list(refs), [str(path)])
+        self.assertTrue(refs[str(path)]["preview"])
 
     def test_allowed(self):
         with self.assertRaises(web.Invalid):

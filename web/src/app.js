@@ -3,6 +3,7 @@ import {mountRoleFlow} from './role-flow.js'
 import './style.css'
 import {setupDocs} from './docs'
 import {setupEditorFiles} from './editor-files.js'
+import {setupEditorContext} from './editor-context.js'
 import {setupEditorHelp} from './editor-help.js'
 import {course} from './course'
 import MarkdownIt from 'markdown-it'
@@ -64,6 +65,8 @@ function enhance(el){
   const href=a.getAttribute('href')
   a.onclick=async e=>{
    e.preventDefault()
+   const reference=Object.keys(lab.references).find(path=>href===path||href==='../'+path)
+   if(reference){close();switchFile(reference);return}
    if(href.includes('inventory.yml')){modal('inventory.yml',codebox((await api('guide')).inventory));return}
    if(href.includes('README.md')){close();document.body.classList.remove('folded');document.body.classList.add('drawer');return}
 
@@ -114,12 +117,17 @@ const jinja=ViewPlugin.fromClass(class {
 },{decorations:p=>p.decorations})
 const selectionHelp=setupEditorHelp({icon,esc})
 function stateFor(name){
- return EditorState.create({doc:lab.files[name],extensions:[
-  lineNumbers(),highlightActiveLineGutter(),highlightActiveLine(),drawSelection(),history(),highlightSelectionMatches(),bracketMatching(),indentUnit.of('  '),
-  name.endsWith('.cfg')?ini:name.endsWith('.yml')?yaml():jinja,syntaxHighlighting(highlight),
-  selectionHelp.extension(name),
-  keymap.of([{key:'Mod-s',run(){save().catch(report);return true}},{key:'Mod-Enter',run(){start('run');return true}},...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
-  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':'selectionTip',spellcheck:'false'}),
+ const reference=lab.references[name]
+ const inventory=name==='inventory.yml'||name==='.state/hosts.yml'
+ const access=reference?[
+  EditorState.readOnly.of(true),EditorView.editable.of(false),
+  EditorState.changeFilter.of(()=>false),
+  inventory?EditorView.decorations.of(Decoration.set(
+   Array.from(reference.text.matchAll(/^ *(web|blue|green|localhost):/gm),
+    match=>Decoration.line({class:'inventory-node'}).range(match.index)))):[],
+  EditorView.contentAttributes.of({tabindex:'0','aria-readonly':'true'})
+ ]:[
+  history(),
   EditorView.updateListener.of(u=>{
    if(!u.docChanged)return
    lab.files[name]=u.state.doc.toString()
@@ -127,19 +135,28 @@ function stateFor(name){
    clearTimeout(timer)
    timer=setTimeout(()=>save().catch(report),550)
   })
+ ]
+ return EditorState.create({doc:reference?reference.text:lab.files[name],extensions:[
+  access,lineNumbers(),highlightActiveLineGutter(),highlightActiveLine(),drawSelection(),highlightSelectionMatches(),bracketMatching(),indentUnit.of('  '),
+  name.endsWith('.cfg')?ini:/\.ya?ml$/.test(name)?yaml():jinja,syntaxHighlighting(highlight),
+  selectionHelp.extension(name),
+  keymap.of([{key:'Mod-s',run(){save().catch(report);return true}},{key:'Mod-Enter',run(){start('run');return true}},...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
+  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':reference?'refMode refDescription selectionTip':'selectionTip',spellcheck:'false'})
  ]})
 }
 const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
-function switchFile(name){
- if(!Object.hasOwn(lab.files,name))return
+const editorContext=setupEditorContext({icon,select:switchFile,refresh:()=>sync().catch(report)})
+function switchFile(name,refresh=false){
+ if(!Object.hasOwn(lab.files,name)&&!Object.hasOwn(lab.references,name))return
+ if(!refresh&&name===file)return
  selectionHelp.dismiss(editor)
- if(editor&&file)states[file]=editor.state
+ if(editor&&file&&file!==name)states[file]=editor.state
  file=name
  const state=states[name]||stateFor(name)
  if(!editor)editor=new EditorView({state,parent:$('editor')})
  else editor.setState(state)
+ editorContext(name,lab,n)
  editorFiles.activate(name)
- $('configBar').hidden=name!=='ansible.cfg'
  $('type').textContent=name.endsWith('.cfg')?'INI':name.endsWith('.j2')?'Jinja2':'YAML'
 }
 const dirty=()=>lab&&JSON.stringify(lab.files)!==lab.saved
@@ -249,7 +266,7 @@ function present(){
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
  renderNav();renderReading();file=null;states={}
- editorFiles.setFiles(Object.keys(lab.files))
+ editorFiles.setFiles(Object.keys(lab.files),lab.references)
  const first=({4:'ansible.cfg',6:'templates/service.j2',9:'roles/banner/defaults/main.yml',11:'host_vars/green.yml',13:'templates/nginx.conf.j2'})[n]
  switchFile(Object.hasOwn(lab.files,first)?first:'main.yml')
  if(n===4&&!Object.hasOwn(lab.files,'ansible.cfg'))notice('Для работы с ansible.cfg перезапусти ./lab web и обнови страницу.')
@@ -265,7 +282,7 @@ async function go(index,initial=false){
  try{
   await save()
   const data=await api('lesson',{lesson:num(index)})
-  n=index;lab=data;lab.saved=JSON.stringify(data.files);tab=0
+  n=index;lab=data;lab.references??={};lab.saved=JSON.stringify(data.files);tab=0
   localStorage.lastLesson=n
   if(!initial&&location.hash!=='#'+num(n))historyPush(n)
   present()
@@ -337,9 +354,29 @@ function buttons(){
 }
 const labels={run:'Запуск',config:'Опыт с ansible.cfg',demo:'Эталон',check:'Проверка',plan:'План изменений',up:'Запуск серверов',down:'Удаление серверов'}
 async function sync(){
- const state=await api('state')
+ const current=lab
+ const [state,references]=await Promise.all([
+  api('state'),
+  n>=10&&lab?.references['.state/hosts.yml']?api('references',{lesson:num(n)}):null
+ ])
  progress=state.passed;hosts=state.hosts;completed=state.completed
  renderNav()
+ if(references&&lab===current){
+  const previous=lab.references
+  lab.references=references
+  for(const name of Object.keys(previous)){
+   if(previous[name].text!==references[name]?.text)delete states[name]
+  }
+  if(Object.keys(previous).join()!==Object.keys(references).join()){
+   editorFiles.setFiles(Object.keys(lab.files),references)
+  }
+  if(previous[file]&&!references[file])switchFile('main.yml')
+  else if(previous[file]&&previous[file].text!==references[file].text)switchFile(file,true)
+  else{
+   editorContext(file,lab,n)
+   editorFiles.activate(file)
+  }
+ }
  return state.running
 }
 async function start(action,existing=null){
@@ -464,6 +501,7 @@ click('clear',()=>{lastOutput=finalMessage='';displayConsole(0);paintOutput()})
 click('expand',()=>{const full=document.body.classList.toggle('full');html('expand',icon(full?Minimize2:Maximize2,18))})
 click('collapse',()=>{const collapsed=$('ide').classList.toggle('collapsed');html('collapse',icon(collapsed?ChevronUp:ChevronDown,17))})
 click('reset',()=>{
+ if(!Object.hasOwn(lab.files,file))return
  modal('Вернуть заготовку?',`<p>Изменения в файле <code>${esc(file)}</code> будут заменены исходным кодом урока. Остальные файлы останутся прежними.</p><button class="primary" id="restore">Восстановить файл</button>`)
  click('restore',async()=>{
   close()

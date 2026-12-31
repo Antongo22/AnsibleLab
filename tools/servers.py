@@ -10,6 +10,8 @@ STATE = Path(".state")
 KEY = STATE / "id_ed25519"
 NODES = ("blue", "green")
 INVENTORY = STATE / "hosts.yml"
+SSH_DEFAULTS = dict(ansible_host="127.0.0.1", ansible_user="student",
+                    ansible_python_interpreter="/usr/local/bin/python3")
 
 
 def compose(*args, capture=True):
@@ -52,9 +54,7 @@ def up():
         pub = remote(node, "cat", "/etc/ssh/ssh_host_ed25519_key.pub")
         keys.append(f"[127.0.0.1]:{ssh} {pub}")
         hosts[node] = {"ansible_port": ssh, "http_port": http}
-    defaults = dict(ansible_host="127.0.0.1", ansible_user="student",
-                    ansible_python_interpreter="/usr/local/bin/python3",
-                    ansible_ssh_private_key_file=str(KEY.resolve()))
+    defaults = dict(SSH_DEFAULTS, ansible_ssh_private_key_file=str(KEY.resolve()))
     (STATE / "known_hosts").write_text("\n".join(keys) + "\n")
     INVENTORY.write_text(yaml.safe_dump({"web": {"hosts": hosts, "vars": defaults}},
                                         sort_keys=False))

@@ -49,6 +49,16 @@
       <button id="expand" class="icon" title="Развернуть редактор" aria-label="Развернуть редактор"></button>
     </div>
     <div class="source">
+      <button id="openInventory" hidden></button>
+      <div id="refBar" hidden>
+        <div class="ref-heading">
+          <strong id="refMode"></strong>
+          <button id="refreshInventory" class="icon" title="Обновить данные стенда" aria-label="Обновить данные стенда" hidden></button>
+          <button id="backToWork"></button>
+        </div>
+        <p id="refDescription"></p>
+        <div id="targetArgs" hidden>Выбор целей при запуске <code id="refArgs"></code></div>
+      </div>
       <div id="configBar" hidden>
         <button id="probeConfig"></button>
         <span>Прогноз на временном файле</span>
