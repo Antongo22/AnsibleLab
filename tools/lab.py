@@ -180,8 +180,14 @@ def main():
         root=answer if action=="demo" else student
         folder=Path("sandbox")/("demo" if action=="demo" else "work")/id
         print(f"{root}/main.yml   →   {folder if n<=9 else 'blue + green'}",flush=True)
+        fd = os.environ.pop("LAB_OBSERVATIONS_FD", None) if action == "run" else None
         with lesson_env(n, root) as env:
-            play(n,root/"main.yml",folder,env,extra,action=action)
+            if fd:
+                env = dict(env, LAB_OBSERVE=id)
+            data = play(n,root/"main.yml",folder,env,extra,action=action)
+        if fd:
+            with os.fdopen(int(fd), "w") as channel:
+                json.dump(data.get("observations", {}), channel)
 
 
 if __name__=="__main__":

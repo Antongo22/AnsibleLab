@@ -1,6 +1,7 @@
 """Integration checks with a temporary copy. No HTTP, Docker or student data required."""
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import shutil
 import time
@@ -11,6 +12,7 @@ import yaml
 
 import webapp as web
 import progress
+from plugins.lab_report import observe
 
 
 class TestUI(unittest.TestCase):
@@ -159,6 +161,7 @@ class TestUI(unittest.TestCase):
         self.assertNotEqual(self.launch(info,"check")["code"],0)
         example=self.launch(info,"demo")
         self.assertEqual(example["code"],0,example["output"])
+        self.assertNotIn("observations",example)
         self.assertIn("Привет, localhost!",example["output"])
         self.assertEqual(web.api("lesson",{"lesson":"01"})["files"],info["files"])
         self.assertEqual(web.passed(),[])
@@ -172,9 +175,64 @@ class TestUI(unittest.TestCase):
         self.assertEqual(web.passed(),[])
         checked=self.launch(saved,"check")
         self.assertEqual(checked["code"],0,checked["output"])
+        self.assertNotIn("observations",checked)
         self.assertEqual(web.passed(),["01"])
         web.api("save",dict(lesson="01",files=info["original"],revision=saved["revision"]))
         self.assertEqual(web.passed(),[])
+
+    def test_run_observations(self):
+        lesson = web.api("lesson", {"lesson":"07"})
+        code = """- hosts: localhost
+  gather_facts: true
+  tasks:
+    - ansible.builtin.command: uname -s
+      register: actual_kernel
+    - ansible.builtin.command: uname -s
+      register: hidden
+      no_log: true
+    - ansible.builtin.command: echo private
+      register: other
+"""
+        def save(text):
+            lesson.update(web.api("save", dict(lesson="07", files={"main.yml": text}, revision=lesson["revision"])))
+        save(code)
+        job = self.launch(lesson, "run", "07")
+        self.assertEqual(job["code"], 0, job["output"])
+        system = os.uname().sysname
+        self.assertEqual(job["observations"], {"localhost": {
+            "ansible_facts.system": system, "actual_kernel.stdout": system, "actual_kernel.rc": 0}})
+        self.assertNotIn("actual_kernel.stdout", job["output"])
+        self.assertNotIn("observations", self.launch(lesson, "plan", "07"))
+        save(code+"    - ansible.builtin.fail:\n")
+        failed = self.launch(lesson, "run", "07")
+        self.assertNotEqual(failed["code"], 0)
+        self.assertNotIn("observations", failed)
+        self.assertEqual(web.passed(), [])
+
+    def test_observation_allowlist(self):
+        row = {}
+        task = SimpleNamespace(action="ansible.builtin.command", register="machine", loop=None, no_log=False)
+        observe(row, "10", task, {"cmd":["hostname"], "stdout":"blue"})
+        self.assertEqual(row, {"machine.stdout":"blue"})
+        observe(row, "10", task, {"cmd":["hostname"], "stdout":"private"})
+        self.assertEqual(row, {})
+        task.register = {"proc":"_task.polymorphic_result"}
+        observe(row, "13", task, {"cmd":["pgrep","-x","nginx"], "rc":1, "stdout":"private"})
+        self.assertEqual(row, {"proc.rc":1})
+        task.action, task.register = "uri", "http"
+        data = {"url":"http://127.0.0.1:8080/status", "status":200, "content":"green v2\n"}
+        observe(row, "13", task, data)
+        self.assertEqual(row["http.content"], "green v2\n")
+        observe(row, "13", task, dict(data, content="private"))
+        self.assertEqual(row, {"proc.rc":1, "http.status":200})
+        observe(row, "13", task, dict(data, _ansible_no_log=True))
+        self.assertEqual(row, {"proc.rc":1})
+        task.action, task.register, task.args = "set_fact", None, {"verdict":"rejected"}
+        observe(row, "14", task, {"ansible_facts":{"verdict":"rejected", "other":"private"}})
+        self.assertEqual(row, {"proc.rc":1, "verdict":"rejected"})
+        task.no_log = True
+        observe(row, "14", task, {"ansible_facts":{"verdict":"accepted"}})
+        self.assertNotIn("verdict", row)
 
     def test_config_experiment(self):
         lesson = web.api("lesson", {"lesson":"04"})

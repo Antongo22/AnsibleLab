@@ -115,7 +115,17 @@ const jinja=ViewPlugin.fromClass(class {
  constructor(view){this.decorations=templateMarks(view)}
  update(u){if(u.docChanged||u.viewportChanged)this.decorations=templateMarks(u.view)}
 },{decorations:p=>p.decorations})
-const selectionHelp=setupEditorHelp({icon,esc})
+const selectionHelp=setupEditorHelp({icon,esc,
+ context:()=>({lesson:num(n),files:lab.files,references:lab.references,params,observations:lab.observations}),
+ openSource(name,line){
+  if(loading||busy)return
+  switchFile(name)
+  const doc=editor.state.doc
+  const anchor=doc.line(Math.min(line,doc.lines)).from
+  editor.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})})
+  editor.focus()
+ }
+})
 function stateFor(name){
  const reference=lab.references[name]
  const inventory=name==='inventory.yml'||name==='.state/hosts.yml'
@@ -130,6 +140,7 @@ function stateFor(name){
   history(),
   EditorView.updateListener.of(u=>{
    if(!u.docChanged)return
+   delete lab.observations
    lab.files[name]=u.state.doc.toString()
    updateSaved()
    clearTimeout(timer)
@@ -316,6 +327,7 @@ function refreshMenu(){
   click('setVars',()=>{
    const entries=$('vars').value.split('\n').filter(l=>l.trim()).map(line=>line.trim().match(/^([a-zA-Z_]\w*)=(.*)$/))
    if(entries.length>16||entries.some(e=>!e||e[2].length>1000)){ $('vars').setCustomValidity('До 16 строк в формате имя=значение');$('vars').reportValidity();return }
+   delete lab.observations
    params=Object.fromEntries(entries.map(e=>e.slice(1)))
    close();refreshMenu()
    notice(entries.length?'Параметры применены':'Параметры очищены')
@@ -365,6 +377,7 @@ async function sync(){
  renderNav()
  if(references&&lab===current){
   const previous=lab.references
+  if(previous['.state/hosts.yml']?.text!==references['.state/hosts.yml']?.text)delete lab.observations
   lab.references=references
   for(const name of Object.keys(previous)){
    if(previous[name].text!==references[name]?.text)delete states[name]
@@ -384,6 +397,8 @@ async function sync(){
 async function start(action,existing=null){
  if(busy||loading||!lab)return
  if(n>=10&&!['up','down'].includes(action)&&!Object.keys(hosts).length){showEnv();return}
+ selectionHelp.dismiss(editor)
+ delete lab.observations
  busy=true;buttons()
  displayConsole(0)
  lastOutput='';finalMessage='';paintOutput()
@@ -402,6 +417,7 @@ async function start(action,existing=null){
   const success=job.code===0
   finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${success&&action==='check'?'<button id="continue">Дальше →</button>':''}</div>`
   await sync()
+  if(success&&action==='run'&&!existing)lab.observations=job.observations
   lab.outputs=await api('outputs',{lesson:num(n)})
   if(consoleMode)displayConsole(consoleMode)
   if(success&&action==='check'&&progress.length===15)handinDialog()

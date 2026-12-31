@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --loader:.md=text --loader:.yml=text --loader:.cfg=text --loader:.j2=text --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node syntax-material.mjs --check && node test-help.mjs && node test-reading.mjs && node test.mjs && node test-docs.mjs",
+    "test": "node syntax-material.mjs --check && node test-help.mjs && node test-variables.mjs && node test-reading.mjs && node test.mjs && node test-docs.mjs",
     "test:screen": "node test-screen.mjs",
     "syntax": "node syntax-material.mjs --write"
   },
@@ -19,7 +19,8 @@
     "@lezer/highlight": "^1.2.5",
     "esbuild": "^0.28.2",
     "lucide": "^1.93.0",
-    "markdown-it": "^15.1.0"
+    "markdown-it": "^15.1.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "jsdom": "^29.1.1",

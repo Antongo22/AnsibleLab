@@ -564,6 +564,86 @@ try{
  assert.deepEqual(Object.keys(saves[0].files),['main.yml'])
  assert.match(saves[0].files['main.yml'],/# draft/)
  console.log('Read-only inventory, selection help, refresh and isolated autosave')
+ // Edit only the mock buffers. Variable help must not fetch an answer or start Ansible.
+ const solutionCount=solutionRequests.length
+ const variable=page.locator('#variableHelp')
+ async function openDraft(name){
+  if(await menu.isHidden())await picker.click()
+  await leaf(name).click({timeout:2200})
+ }
+ async function replaceDraft(text){
+  await content.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(text)
+ }
+ async function hoverWord(word){
+  await page.mouse.move(0,0)
+  await variable.waitFor({state:'hidden',timeout:2000})
+  const coords=await content.evaluate((el,word)=>{
+   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+   while(walker.nextNode()){
+    const node=walker.currentNode,i=node.nodeValue.indexOf(word)
+    if(i<0)continue
+    const range=document.createRange()
+    range.setStart(node,i)
+    range.setEnd(node,i+word.length)
+    const r=range.getBoundingClientRect()
+    return [r.left+4,r.top+r.height/2]
+   }
+  },word)
+  assert.ok(coords,word)
+  await page.mouse.move(...coords)
+  await variable.waitFor({timeout:2200})
+  await page.waitForFunction(()=>{
+   const box=document.querySelector('#variableHelp').getBoundingClientRect()
+   return box.width>0&&box.left>=0&&box.right<=innerWidth+1&&box.top>=0&&box.bottom<=innerHeight+1
+  },null,{timeout:1600})
+  return variable.locator('.var-result samp').allTextContents()
+ }
+ await page.goto('https://lab.invalid/#11')
+ await page.locator('#fileTabs [title="host_vars/green.yml"].active').waitFor({state:'attached'})
+ await openDraft('main.yml')
+ await replaceDraft('- hosts: web\n  tasks:\n    - debug:\n        msg: "{{ weight }}"\n')
+ assert.deepEqual(await hoverWord('weight'),['10','10'])
+ await page.keyboard.press('Escape')
+ await openDraft('host_vars/green.yml')
+ await replaceDraft('# edited\nweight: 42\n')
+ await openDraft('main.yml')
+ assert.deepEqual(await hoverWord('weight'),['10','42'])
+ assert.match(await variable.innerText(),/work\/11\/host_vars\/green\.yml:2/)
+ await variable.locator('[data-source="host_vars/green.yml"]').click({timeout:1800})
+ assert.match(await page.locator('#editor .cm-activeLine').innerText(),/weight: 42/)
+ await page.locator('#extra').click()
+ await page.locator('#opt-params').click()
+ await page.locator('#vars').fill('weight=92')
+ await page.locator('#setVars').click()
+ await page.setViewportSize({width:320,height:640})
+ await content.getByText('weight',{exact:true}).scrollIntoViewIfNeeded()
+ assert.deepEqual(await hoverWord('weight'),['92','92'])
+ assert.match(await variable.innerText(),/Параметры запуска/)
+ await page.keyboard.press('Escape')
+ await content.getByText('weight',{exact:true}).dblclick()
+ await help.locator('.var-card').waitFor({timeout:2000})
+ assert.ok(await variable.isHidden())
+ await page.keyboard.press('Escape')
+ await page.setViewportSize({width,height})
+ await page.goto('https://lab.invalid/#07')
+ await page.locator('#fileMenu [data-path="work/07/main.yml"]').waitFor({state:'attached'})
+ const kernelDraft='- hosts: localhost\n  tasks:\n    - command: uname -s\n      register: kernel\n    - debug: {msg: "{{ kernel.stdout }}"}\n'
+ await replaceDraft(kernelDraft)
+ assert.deepEqual(await hoverWord('kernel.stdout'),['Зависит от запуска'])
+ await variable.getByRole('button',{name:'Закрыть подсказку'}).click({timeout:1800})
+ await page.route('https://lab.invalid/api/start',route=>route.fulfill({json:{id:'test',code:0,output:'ok',observations:{localhost:{'kernel.stdout':'Linux'}}}}))
+ await page.route('https://lab.invalid/api/outputs',route=>route.fulfill({json:{}}))
+ await page.locator('#run').click()
+ await page.locator('#result .finish').waitFor({timeout:2500})
+ assert.deepEqual(await hoverWord('kernel.stdout'),['Linux'])
+ assert.match(await variable.innerText(),/последний запуск/)
+ await page.keyboard.press('Escape')
+ await replaceDraft('# edit\n'+kernelDraft)
+ assert.deepEqual(await hoverWord('kernel.stdout'),['Зависит от запуска'])
+ assert.equal(solutionRequests.length,solutionCount)
+ console.log('Variable hover and source navigation, per-node edits, extra vars, keyboard, phone and observation invalidation')
  if(dir)for(const route of ['show/yaml/9','show/13/9','show/15/9','class/1','class/13','class/19','show/01/7','show/06/7','show/13/7','show/14/7','docs/03/7','show/06/6']){
   await page.goto('https://lab.invalid/#'+route)
   await page.waitForTimeout(100)

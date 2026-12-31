@@ -137,12 +137,24 @@ class Run:
             for key, value in params.items():
                 require(re.fullmatch(r"[a-zA-Z_]\w*",key) and isinstance(value,str) and len(value)<=1000)
                 args.extend(["-e",f"{key}={value}"])
-        self.proc=sp.Popen(args,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.STDOUT,
-                           env=dict(os.environ,PYTHONUNBUFFERED="1",ANSIBLE_NOCOLOR="1"),
-                           text=True,errors="replace",start_new_session=True)
-        threading.Thread(target=self.collect,daemon=True).start()
+        # A private, anonymous file per run. Never parse console text or reuse an earlier report.
+        self.observations = {}
+        env = dict(os.environ, PYTHONUNBUFFERED="1", ANSIBLE_NOCOLOR="1")
+        channel = None
+        if action == "run" and n in ("07", "10", "13", "14", "15"):
+            channel = tempfile.TemporaryFile()
+            env["LAB_OBSERVATIONS_FD"] = str(channel.fileno())
+        try:
+            self.proc=sp.Popen(args,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.STDOUT,
+                               env=env,pass_fds=(channel.fileno(),) if channel else (),
+                               text=True,errors="replace",start_new_session=True)
+        except OSError:
+            if channel:
+                channel.close()
+            raise
+        threading.Thread(target=self.collect,args=(channel,),daemon=True).start()
 
-    def collect(self):
+    def collect(self, channel):
         timer=threading.Timer(600 if self.action=="up" else 180,self.stop)
         timer.daemon=True
         timer.start()
@@ -151,8 +163,17 @@ class Run:
                 self.output=(self.output+line)[-150000:]
         finally:
             self.proc.stdout.close()
-            self.code=self.proc.wait()
+            code=self.proc.wait()
             timer.cancel()
+            if channel:
+                with channel:
+                    if code == 0:
+                        try:
+                            channel.seek(0)
+                            self.observations = json.loads(channel.read(16384))
+                        except (OSError, ValueError):
+                            pass  # A missing optional preview cannot fail a successful run.
+            self.code=code
 
     def stop(self):
         if self.proc.poll() is None:
@@ -165,7 +186,10 @@ class Run:
                 pass
 
     def snapshot(self):
-        return dict(id=self.id,lesson=self.n,action=self.action,output=self.output,code=self.code)
+        result = dict(id=self.id,lesson=self.n,action=self.action,output=self.output,code=self.code)
+        if self.action == "run" and result["code"] == 0:
+            result["observations"] = self.observations
+        return result
 
 
 def api(path, data):
