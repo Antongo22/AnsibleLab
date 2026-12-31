@@ -44,19 +44,39 @@ function checkSyntax(v){
  const actual=[]
  const fragment=d.querySelector('#docPage .syntax-fragment pre')
  const next=d.querySelector('#docPage .syntax-pager button:last-child')
+ const seenFiles=new Set()
  for(let i=0;i<20;i++){
   assert.ok(!fragment.closest('[hidden]')&&!$('syntaxTable').closest('[hidden]'),route())
   assert.ok(fragment.textContent.trim().length>0,route())
-  if(v.id==='05'){
-   const pattern=[/when: item.active/,/when: item.enabled/,/disks:/,/mounted: true/,/when: item.mounted/,/item.size \| string/][i]
-   assert.match(fragment.textContent,pattern)
+  assert.ok(d.querySelector('#docNotes p').textContent.length>15,route())
+  const isExample=d.querySelector('#syntaxTable th').textContent==='В примере'
+  assert.ok(d.querySelector('#docPage .syntax-current'),route())
+  if(isExample){
+   for(const box of all('#docPage .syntax-block:not([hidden])')){
+    const name=box.querySelector('.d-caption span').textContent
+    if(!v.files?.[name])continue
+    assert.equal(box.querySelector('pre').textContent,v.files[name],route()+' '+name)
+    seenFiles.add(name)
+   }
+  }
+  if(v.id==='05'&&i>=2){
+   assert.equal(fragment.textContent,v.files['example.yml'])
+   const selected=all('#docPage .syntax-current').map(line=>Number(line.dataset.line))
+   assert.deepEqual(selected,[[1,2,4,5,6],[5,8],[8,9,10,11],[9]][i-2])
   }
   const rows=all('#syntaxTable tbody tr')
   assert.ok(rows.length>0&&rows.length<=4)
-  for(const tr of rows)actual.push(Array.from(tr.cells,td=>td.textContent))
+  for(const tr of rows){
+   actual.push(Array.from(tr.cells,td=>td.textContent))
+   tr.focus()
+   const marks=all('#docPage .syntax-match')
+   assert.ok(marks.length&&marks.every(line=>line.classList.contains('syntax-current')&&line.textContent.trim()),route()+' '+tr.cells[0].textContent)
+   tr.blur()
+  }
   if(next.disabled)break
   press('ArrowDown')
  }
+ assert.deepEqual(seenFiles,new Set(Object.keys(v.files||{})),route())
  assert.deepEqual(actual,v.groups.flatMap(group=>group.rows),route())
  const last=text('syntaxTable'),snippet=fragment.textContent
  press('s','KeyS')

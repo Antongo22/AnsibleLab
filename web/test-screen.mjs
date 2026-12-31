@@ -164,6 +164,19 @@ try{
  await page.keyboard.press('ArrowDown')
  assert.equal(await mark.count(),0)
  assert.match(await page.locator('#docPage .syntax-fragment pre').textContent(),/item.enabled/)
+ const disks=read('../examples/syntax/05/example.yml','utf8').trimEnd()
+ const code=page.locator('#docPage .syntax-fragment pre')
+ for(let i=3;i<=5;i++){
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await code.textContent(),disks)
+ }
+ assert.deepEqual(await code.locator('.syntax-current').evaluateAll(lines=>lines.map(el=>el.dataset.line)),['8','9','10','11'])
+ await page.locator('#syntaxTable tbody tr').filter({hasText:'отступ'}).hover()
+ assert.deepEqual(await mark.evaluateAll(lines=>lines.map(el=>el.dataset.line)),['8','10','11'])
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>window.copied=text}}))
+ await page.locator('#docPage .syntax-fragment .syntax-copy').click()
+ assert.equal(await page.evaluate(()=>window.copied),disks)
+ await page.evaluate(()=>{delete navigator.clipboard;delete window.copied})
  for(const w of [320,390]){
   await page.setViewportSize({width:w,height:820})
   const fragment=await page.locator('#docPage .syntax-fragment').boundingBox()
@@ -172,7 +185,7 @@ try{
   assert.ok(await page.locator('#docScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  }
  await page.setViewportSize({width,height})
- console.log('Syntax comparison, row highlighting and stacked layout on phones')
+ console.log('Full syntax examples, persistent highlighting, exact copy and stacked layout on phones')
  await checkReading(page,solutionRequests,dir)
  await page.goto('https://lab.invalid/#01')
  const content=page.locator('#editor .cm-content')

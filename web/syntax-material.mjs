@@ -78,7 +78,7 @@ for(const id of Object.keys(examples).sort()){
  }else{
   for(const [name,text] of Object.entries(v.files||{})){
    const file=read('examples/intro/'+name).trimEnd()
-   assert.ok(v.fragment?file.includes(text):file===text,id+' / '+name)
+   assert.ok(file===text,id+' / '+name)
   }
  }
  cases.push({id,run:v.commands,out:v.out,prepare:v.prepare})

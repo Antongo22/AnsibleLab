@@ -165,8 +165,11 @@ collections_path = ./collections`},
  },
  check:{
   title:'План изменения файла',
-  fragment:true,
-  files:{'label.yml':`  tasks:
+  files:{'label.yml':`- hosts: blue
+  gather_facts: false
+  vars:
+    release: v1
+  tasks:
     - name: Записать учебную версию
       ansible.builtin.copy:
         dest: "{{ playbook_dir }}/label.txt"
@@ -174,7 +177,7 @@ collections_path = ./collections`},
         mode: "0600"`},
   run:'ansible-playbook label.yml --check --diff -e release=v2',
   out:'TASK [Записать учебную версию]',
-  note:'Режим --check сохраняет файл на диске. Если в нём была v1, а запрошена v2, в плане появятся строки -v1 и +v2. После этого в файле всё ещё будет v1.',
+  note:'При --check Ansible оставляет файл на диске без изменений. Если в нём была v1, а запрошена v2, в плане появятся строки -v1 и +v2. После этого в файле всё ещё будет v1.',
   rows:[
    ['--check','Попросить прогноз без записи файла'],
    ['--diff','Показать различия. Сам флаг запись не запрещает'],
@@ -297,14 +300,21 @@ collections_path = ./collections`},
  },
  secrets:{
   title:'Проверка длины без вывода значения',
-  fragment:true,
-  files:{'vault.yml':`    - name: Проверить наличие учебного значения
+  files:{'vault.yml':`- hosts: blue
+  gather_facts: false
+  vars_files:
+    - secrets.yml
+  tasks:
+    - name: Проверить наличие учебного значения
       ansible.builtin.assert:
         that:
           - demo_token is defined
           - demo_token is string
           - demo_token | length > 0
-      no_log: true`},
+      no_log: true
+    - name: Сообщить результат без значения
+      ansible.builtin.debug:
+        msg: "Переменная доступна"`},
   run:`ansible blue -m assert -e token=ok -a 'that=token|length>0'`,
   out:'All assertions passed',
   note:'Длина вымышленного слова ok равна двум. Проверка > 0 проходит, а > 2 дала бы ошибку. В команде показан учебный текст. Настоящие секреты в аргументах команд могут попасть в историю.',

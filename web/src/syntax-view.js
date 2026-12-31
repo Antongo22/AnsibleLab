@@ -2,9 +2,10 @@ import './syntax.css'
 import {ArrowLeft,Check,ChevronLeft,ChevronRight,Copy,FileText,SquareTerminal,X} from 'lucide'
 import {syntaxFor} from './syntax.js'
 import {taskIntro} from './task-syntax.js'
-import {introSnippets} from './syntax-intro.js'
+import {introLines,introSnippets} from './syntax-intro.js'
 import {taskSnippets} from './syntax-task-fragments.js'
-import {exampleFragment} from './syntax-example.js'
+import {examplePages} from './syntax-example.js'
+import {exampleNotes,taskNotes} from './syntax-notes.js'
 
 export function setupSyntax({root,full,icon,esc,formatCode}){
  const dialog=document.createElement('dialog')
@@ -25,12 +26,22 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
   const prefix=inline?'syntax':'quickSyntax'
   const heading=copy.querySelector('h1,h3')
   const task=full.find(p=>p.id===page.id&&p.key===9)
+  const examples=examplePages(example)
   const pages=[]
   for(const {kind,label,rows} of example.groups){
    const parts=Math.ceil(rows.length/4)
    for(let i=0;i<parts;i++){
     const offset=n=>Math.ceil(n*rows.length/parts)
-    pages.push({kind,label,part:i,rows:rows.slice(offset(i),offset(i+1))})
+    const section={label,rows:rows.slice(offset(i),offset(i+1))}
+    if(kind==='intro'){
+     pages.push({...section,title:page.title,lead:page.lead,note:page.notes,
+      sources:[{label:'Пример',text:introSnippets[example.id],lines:introLines[example.id]}]})
+    }else if(kind==='task'){
+     pages.push({...section,title:task.title,lead:taskIntro[example.id],note:taskNotes[example.id][i],
+      sources:[taskSnippets[example.id][i]]})
+    }else{
+     pages.push({...section,title:example.title,note:exampleNotes[example.id][i],sources:examples[i]})
+    }
    }
   }
   copy.insertAdjacentHTML('beforeend',`<div class="syntax-controls">
@@ -49,22 +60,24 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
    <div class="d-out">Фрагмент вывода</div><pre>${esc(example.out)}</pre></div>`
   const source=`<div class="d-code syntax-source">
     <div class="d-caption">${icon(FileText,16)}
-     ${example.fragment?'Фрагмент · ':''}${files.length>1?`<select aria-label="Файл примера">${files.map(([name])=>`<option>${esc(name)}</option>`).join('')}</select>`:esc(files[0]?.[0]||'')}
+     ${files.length>1?`<select aria-label="Файл примера">${files.map(([name])=>`<option>${esc(name)}</option>`).join('')}</select>`:esc(files[0]?.[0]||'')}
      ${copyButton('Скопировать код примера')}</div><pre></pre></div>`
+  const block=(name)=>`<div class="d-code syntax-block ${name}" hidden>
+    <div class="d-caption">${icon(FileText,16)}<span></span><small></small>${copyButton('Скопировать код')}</div>
+    <pre></pre></div>`
   visual.innerHTML=`<div class="syntax-pair">
-    <div class="d-code syntax-fragment">
-     <div class="d-caption">${icon(FileText,16)}<span></span>${copyButton('Скопировать фрагмент')}</div>
-     <pre></pre>
+    <div class="syntax-files">${block('syntax-fragment')}${block('syntax-related')}</div>
+    <div class="syntax-reading">
+     <div class="d-table syntax-table" id="${prefix}Table"></div>
+     ${block('syntax-extra')}
     </div>
-    <div class="d-table syntax-table" id="${prefix}Table"></div>
    </div>
    <div class="syntax-pair syntax-run" id="${prefix}Code" hidden>${files.length?source:''}${commands}</div>`
   const pager=copy.querySelector('.syntax-pager')
   const [prev,next]=pager.querySelectorAll('button')
   const toggle=copy.querySelector('.syntax-toggle')
   const pair=visual.querySelector('.syntax-pair')
-  const fragment=pair.querySelector('.syntax-fragment')
-  const pre=fragment.querySelector('pre')
+  const blocks=Array.from(pair.querySelectorAll('.syntax-block'))
   const table=pair.querySelector('.syntax-table')
   const run=visual.querySelector('.syntax-run')
   const picker=run.querySelector('select')
@@ -74,41 +87,76 @@ export function setupSyntax({root,full,icon,esc,formatCode}){
   if(files.length)file()
   if(picker)picker.onchange=file
   let index=0
-  // Only link literal matches. Some rows describe indentation or a general rule.
-  function linkRows(){
-   for(const row of table.querySelectorAll('tbody tr')){
-    const token=row.cells[0].textContent
-    if(token.length<2)continue
-    const word=/^\w+$/.test(token)?new RegExp('\\b'+token+'\\b'):null
-    const matches=Array.from(pre.children).filter(line=>word?word.test(line.textContent):line.textContent.includes(token))
-    if(!matches.length)continue
-    row.tabIndex=0
-    const highlight=active=>{
-     for(const line of matches)line.classList.toggle('syntax-match',active)
-    }
-    row.onmouseenter=row.onfocus=()=>highlight(true)
-    row.onmouseleave=row.onblur=()=>highlight(row.matches(':hover,:focus'))
+  function lineLabel(numbers){
+   if(!numbers.length)return ''
+   if(numbers.length===1)return 'Строка '+numbers[0]
+   const ranges=[]
+   for(const n of numbers){
+    const last=ranges.at(-1)
+    if(last&&n===last[1]+1)last[1]=n
+    else ranges.push([n,n])
    }
+   return 'Строки '+ranges.map(([a,b])=>a===b?a:a+'–'+b).join(', ')
+  }
+  function showBlock(box,source,links){
+   box.hidden=!source
+   if(!source){
+    box.querySelector('pre').replaceChildren()
+    return
+   }
+   const {label,text,lines}=source
+   const pre=box.querySelector('pre')
+   box.querySelector('.d-caption span').textContent=label
+   // Keep the entire file in place between pages. Line numbers are generated
+   // in CSS, so the clipboard receives the original indentation and newlines.
+   if(pre.textContent!==text){
+    pre.innerHTML=formatCode(text).split('\n').map((line,i)=>
+     `<span class="syntax-line" data-line="${i+1}">${line}</span>`).join('\n')
+   }
+   const active=new Set(lines.flat().filter(Boolean))
+   Array.from(pre.children).forEach((line,i)=>{
+    line.classList.remove('syntax-match')
+    line.classList.toggle('syntax-current',active.has(i+1))
+   })
+   box.querySelector('small').textContent=lineLabel([...active].sort((a,b)=>a-b))
+   lines.forEach((ref,i)=>{
+    for(const n of Array.isArray(ref)?ref:[ref])if(n)links[i].push(pre.children[n-1])
+   })
+  }
+  function linkRows(sources){
+   const rows=Array.from(table.querySelectorAll('tbody tr'))
+   const links=rows.map(()=>[])
+   const [main,other,extra]=sources
+   // Keep short files together. A long companion file gets its own space
+   // beneath the table, so neither file needs a separate scrolling pane.
+   const stacked=other&&(extra||main.text.split('\n').length+other.text.split('\n').length<=10)
+   showBlock(blocks[0],main,links)
+   showBlock(blocks[1],stacked?other:null,links)
+   showBlock(blocks[2],stacked?extra:other,links)
+   const highlight=index=>{
+    for(const el of pair.querySelectorAll('.syntax-match'))el.classList.remove('syntax-match')
+    for(const line of links[index]||[])line.classList.add('syntax-match')
+   }
+   rows.forEach((row,i)=>{
+    row.tabIndex=0
+    row.onclick=()=>row.focus({preventScroll:true})
+    row.onmouseenter=row.onfocus=()=>highlight(i)
+    row.onmouseleave=row.onblur=()=>highlight(rows.findIndex(tr=>tr.matches(':hover,:focus')))
+   })
   }
   function context(){
-   const kind=pages[index].kind
-   const demo=!run.hidden||kind==='example'
-   heading.textContent=demo?example.title:kind==='task'?task.title:page.title
-   lead.hidden=demo
-   if(!demo)lead.textContent=kind==='task'?taskIntro[example.id]:page.lead
-   note.textContent=demo?example.note:page.notes
+   const current=run.hidden?pages[index]:example
+   heading.textContent=current.title
+   lead.hidden=!current.lead
+   lead.textContent=current.lead||''
+   note.textContent=current.note
   }
   function paint(value){
    index=Math.max(0,Math.min(pages.length-1,value))
-   const {kind,label,part,rows}=pages[index]
-   const snippet=kind==='intro'?{label:'Пример',text:introSnippets[example.id]}:
-    kind==='task'?{label:'Фрагмент к заданию',text:taskSnippets[example.id][part]}:
-    exampleFragment(example,part)
-   fragment.querySelector('span').textContent=snippet.label
-   pre.innerHTML=formatCode(snippet.text).split('\n').map(line=>`<span>${line}</span>`).join('\n')
+   const {label,rows,sources}=pages[index]
    table.innerHTML=`<table><thead><tr><th>${esc(label)}</th><th>Как читать</th></tr></thead>
     <tbody>${rows.map(([token,text])=>`<tr><td>${esc(token)}</td><td>${esc(text)}</td></tr>`).join('')}</tbody></table>`
-   linkRows()
+   linkRows(sources)
    pager.querySelector('span').textContent=(index+1)+' / '+pages.length
    prev.disabled=index===0
    next.disabled=index===pages.length-1

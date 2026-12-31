@@ -23,7 +23,13 @@
 #docs .syntax-toggle:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--blue)}
 .syntax-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(14px,1.7cqw,32px)}
 .syntax-pair>*{min-width:0}
-.syntax-table{display:grid;align-self:stretch}
+.syntax-files,.syntax-reading{display:flex;flex-direction:column;gap:10px}
+.syntax-reading{align-self:stretch}
+.syntax-table{display:grid;flex:1 0 auto}
+.syntax-block{flex-shrink:0}
+.syntax-block .d-caption small{margin-left:auto;font-size:.88em;color:#accaff;white-space:nowrap}
+.syntax-block .syntax-copy{margin-left:0}
+.syntax-block .d-caption:has(small:empty) .syntax-copy{margin-left:auto}
 .syntax-table table{table-layout:fixed;font-size:clamp(15px,1.42cqw,27px);line-height:1.4}
 .syntax-table th{height:41px}
 .syntax-table th:first-child{width:40%}
@@ -32,7 +38,12 @@
 .syntax-table :is(td,th){padding:.77em .96em}
 .syntax-table tr[tabindex]:is(:hover,:focus){background:var(--light)}
 .syntax-table tr[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-.syntax-match{background:#324a74;box-shadow:0 0 0 3px #324a74;border-radius:2px}
+.syntax-pair .syntax-block pre{white-space:normal;padding-inline:0}
+.syntax-line{display:block;position:relative;padding-left:3.55em;padding-right:.65em;white-space:pre-wrap;min-height:1lh}
+.syntax-line::before{content:attr(data-line);position:absolute;left:0;width:2.55em;text-align:right;font-size:.85em;line-height:inherit;color:#899dbb;user-select:none;top:.12em}
+.syntax-current{background:#203a61;box-shadow:inset 3px 0 #75a9ff}
+.syntax-current::before{color:#bddeff}
+.syntax-line.syntax-match{background:#375784;box-shadow:inset 3px 0 #9cdeff;color:white}
 .syntax-copy{margin-left:auto;flex-shrink:0;width:29px;height:29px;color:#dfebff}
 .syntax-source select{flex:1;min-width:0;font:inherit;color:#fff;background:#1d2b45;border:1px solid #51637c;border-radius:6px;padding:3px 6px}
 .syntax-pair .d-caption{font-size:clamp(13px,1.25cqw,21px);padding:6px 1em;overflow-wrap:anywhere}
@@ -44,11 +55,16 @@
 @media(min-width:950px){
  #syntaxDialog[open]{display:flex;flex-direction:column;height:min(92dvh,840px)}
  #syntaxDialog .syntax-slide{flex:1 0 auto}
- .presenting .d-slide.syntax-slide{gap:1.65dvh}
+ .presenting #docPage .syntax-slide{gap:1.1dvh}
+ .presenting #docPage:has(.syntax-slide) #docNotes{display:flex;align-items:center;gap:1.2em;min-height:7.8dvh;margin-bottom:1dvh;padding-block:.9dvh}
+ .presenting .syntax-slide:has(.d-copy p[hidden]) .d-visual{min-height:41dvh}
+ .presenting #docPage:has(.syntax-slide) #docNotes p{margin:0}
+ .presenting #docPage:has(.syntax-slide) .d-quiz{row-gap:.3dvh}
+ .presenting #docPage:has(.syntax-slide) #docReveal{padding-block:.6em}
+ .presenting #syntaxDialog .syntax-slide{gap:1.5dvh}
  .presenting .syntax-slide .d-copy{row-gap:.7dvh}
  .presenting .syntax-slide .d-copy :is(#slideTitle,h3){font-size:clamp(24px,min(2.65cqw,4.2dvh),50px)}
  .presenting .syntax-slide .d-copy p{font-size:clamp(16px,min(1.52cqw,2.42dvh),28px);line-height:1.34}
- .presenting .syntax-pair:not(.syntax-run){grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
  .presenting .syntax-pair .d-code pre{font-size:clamp(15px,min(1.38cqw,2.19dvh),26px);line-height:1.38;padding:.8em .9em}
  .presenting .syntax-run .d-code pre{font-size:clamp(15px,min(1.33cqw,2.08dvh),25px);line-height:1.29}
  .presenting .syntax-pair .syntax-table table{font-size:clamp(16px,min(1.4cqw,2.2dvh),26px);line-height:1.32}
@@ -57,6 +73,13 @@
  .presenting .syntax-table th:first-child{width:36%}
  .presenting .syntax-commands .d-out{padding-top:.58em}
  .presenting .syntax-commands .d-out+pre{padding-top:.4em}
+ .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table :is(td,th){padding:.23em .55em}
+ .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table table{line-height:1.23;font-size:clamp(15px,min(1.3cqw,2.1dvh),24px)}
+ .presenting .syntax-pair:has(.syntax-extra:not([hidden])) .syntax-table th{height:30px}
+ .presenting .syntax-pair .syntax-block pre{font-size:clamp(14.5px,min(1.31cqw,2.1dvh),25px);padding:.5em 0;line-height:1.28}
+ .presenting .syntax-pair .syntax-block .d-caption{padding-block:3px}
+ .presenting .syntax-pair .syntax-extra pre{padding-block:.35em}
+ .presenting .syntax-pair .syntax-extra .d-caption{padding-block:1px}
 }
 @media(min-width:950px) and (max-width:1100px){
  .presenting .syntax-pair .syntax-table :is(td,th){padding:.36em .55em}
@@ -64,6 +87,10 @@
 @media(max-width:1400px){#docs:has(#docSyntaxQuick:not([hidden])) .d-shortcuts{display:none}}
 @media(max-width:940px){#docSyntaxQuick span{display:none}#docSyntaxQuick{padding-inline:6px}}
 @container(max-width:735px){
+ .syntax-block .d-caption{gap:6px;flex-wrap:wrap}
+ .syntax-block .d-caption small{font-size:11px}
+ .syntax-block .syntax-line{padding-left:2.6em}
+ .syntax-line::before{width:2.1em}
  .syntax-pair{grid-template-columns:minmax(0,1fr)}
  .syntax-slide .d-copy{display:flex;flex-direction:column;align-items:stretch;gap:12px}
  .syntax-controls{justify-content:space-between;flex-wrap:wrap;gap:8px}
