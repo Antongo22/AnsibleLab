@@ -2,7 +2,7 @@
 export const headings=['Входные данные','Что нужно сделать','Ожидаемый результат','Теория','Проверь себя','Подсказка']
 export function parseLesson(text){
  const parts=text.replaceAll('\r\n','\n').trim().split(/^## (.+)$/m)
- const intro=parts.shift().split('\n').slice(1).join('\n').trim()
+ const intro=parts.shift().split('\n### Перед практикой\n')[0].split('\n').slice(1).join('\n').trim()
  const fields=headings.map(title=>{
   if(parts.shift()!==title)throw Error('Проверь заголовок «'+title+'» в уроке')
   return parts.shift().trim()

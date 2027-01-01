@@ -1,3 +1,5 @@
+import {prepare} from './src/preparation.js'
+import {guideMarkdown} from './src/guide.js'
 // Keep the Markdown reader, the examples on disk and the slide panels in sync.
 // Only the marked theory section and the example files are generated.
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
@@ -67,7 +69,8 @@ for(const id of Object.keys(examples).sort()){
  assert.ok(rows.every(pair=>pair.length===2&&pair.every(s=>typeof s==='string'&&s.trim())),id)
  if(/^\d+$/.test(id)){
   const path='lessons/'+id+'.md'
-  let lesson=read(path)
+  let lesson=read(path).replace(/\n### Перед практикой\n[^]*?(?=\n## Входные данные\n)/,'')
+  lesson=lesson.replace('## Входные данные',()=>guideMarkdown(prepare(Number(id)))+'\n\n## Входные данные')
   if(lesson.includes(start)){
    const tail=lesson.indexOf('## Проверь себя')
    assert.ok(tail>lesson.indexOf(start)&&!lesson.slice(lesson.indexOf(start)+start.length,tail).includes('\n### '),path)

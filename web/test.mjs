@@ -1,3 +1,5 @@
+import {prepare} from './src/preparation.js'
+import {guideMarkdown} from './src/guide.js'
 import {references} from './test-references.mjs'
 // Offline component test. Uses local files with an in-memory data source only.
 import {full} from './src/deck.js'
@@ -68,9 +70,28 @@ try {
   d.querySelectorAll('button.lesson')[i].click()
   await delay(10)
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
+  const lesson=prepare(i+1)
+  assert.ok(read('../lessons/'+String(i+1).padStart(2,'0')+'.md').includes(guideMarkdown(lesson)))
+  assert.equal($('guideNav').children.length,4)
+  assert.equal(d.querySelectorAll('.guide-section').length,4)
+  assert.equal(d.querySelectorAll('.guide-section:first-of-type dt').length,3)
+  assert.equal(d.querySelector('.guide-transfer').textContent,lesson.transfer)
+  assert.ok($('reading').textContent.includes(lesson.check))
+  assert.ok($('reading').textContent.includes(lesson.out))
+  assert.ok(d.querySelector('.guide-code span'))
+  assert.ok(!$('solution').hidden)
+  const choices=d.querySelectorAll('[data-guess]')
+  assert.equal(choices.length,2)
+  assert.notEqual(lesson.choices[0],lesson.choices[1])
+  choices[1-lesson.correct].click()
+  assert.equal($('guessResult').textContent,'Проверь ещё раз. '+lesson.why)
+  choices[lesson.correct].click()
+  assert.equal($('guessResult').textContent,'Верно. '+lesson.why)
+  assert.equal(solutions.length,i)
+  assert.ok(d.querySelector('[data-work]'))
   const steps=d.querySelectorAll('.steps > li').length
   assert.ok(steps>=3&&steps<=5)
-  assert.deepEqual(Array.from(d.querySelectorAll('#reading > h2'),h=>h.textContent),['Входные данные','Что нужно сделать','Ожидаемый результат'])
+  assert.deepEqual(Array.from(d.querySelectorAll('#reading .guide-section:nth-of-type(3) > h2:not(:first-child), #reading .guide-section:nth-of-type(4) > h2'),h=>h.textContent),['Входные данные','Что нужно сделать','Ожидаемый результат'])
   assert.ok(d.querySelector('.self-check')&&!$('answer'))
   assert.ok($('docExample')&&$('docMistake')&&$('docSyntax'))
   const id=String(i+1).padStart(2,'0')
@@ -263,6 +284,11 @@ try {
   assert.equal(solutions[i],id)
   assert.ok($('modal').open&&$('demo'))
   const expected=files('solutions',id)
+  assert.ok(d.querySelector('#modalBody .change [data-jump]'))
+  for(const button of d.querySelectorAll('[data-solution]')){
+   button.click()
+   assert.equal(d.querySelector('[data-panel]:not([hidden])').dataset.panel,button.dataset.solution)
+  }
   assert.deepEqual(Array.from(d.querySelectorAll('#modalBody h3'),h=>h.textContent),Object.keys(expected))
   assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),Object.values(expected))
   $('close').click()
